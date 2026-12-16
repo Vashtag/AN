@@ -64,6 +64,7 @@
     touch-action: pan-y;
   }
   .paper h2 { font-family: 'Pixelify Sans', monospace; margin: 0 0 14px; font-size: 24px; color: #8a3b3b; }
+  #letter-art { display: block; margin: 18px auto 0; image-rendering: pixelated; }
   .paper .body { font-family: 'Patrick Hand', 'Comic Sans MS', cursive; font-size: 23px; line-height: 32px; white-space: pre-line; }
   .btn {
     font: inherit; font-size: 19px; padding: 8px 20px; margin-top: 18px; cursor: pointer;
@@ -109,7 +110,6 @@
 
 <div id="hud" class="hidden">
   <div id="hud-left">
-    <div class="panel chip" id="hud-notes">Notes 0/4</div>
     <div class="panel chip hidden" id="goal"></div>
   </div>
   <div class="panel chip" id="hud-time">Day</div>
@@ -126,6 +126,7 @@
   <div class="paper">
     <h2 id="letter-title"></h2>
     <div class="body" id="letter-body"></div>
+    <canvas id="letter-art" class="hidden"></canvas>
     <div style="text-align:center"><button class="btn" id="letter-close">Close</button></div>
   </div>
 </div>
@@ -162,8 +163,18 @@
    ===================================================================== */
 const CONFIG = {
   name: 'Abby',
-  petName: 'Mochi',
+  petName: 'Betty',
   chickenNames: ['Pip', 'Nugget', 'Clementine'],
+
+  // Opens the first time she visits.
+  welcome: {
+    title: 'hi abby',
+    text: "this is your very own little farm. it's all yours now!\n\n" +
+      "to walk around, just tap where you want to go. tap on things to look at them or use them.\n\n" +
+      "Betty the cat will follow you everywhere (you can pet her). say hi to the chickens, go fishing or feed the ducks at the pond, and have a look inside your house. if you get sleepy, your bed can skip to night or morning.\n\n" +
+      "there are a few notes hidden around the farm, just for you. see if you can find them all... and once you have, wait until it gets dark.\n\n" +
+      "have fun exploring!",
+  },
 
   // The four hidden notes. Use \n for a new line.
   notes: {
@@ -194,12 +205,12 @@ const CONFIG = {
 
   // Abby's look (will be updated from her photo).
   abby: {
-    skin: '#f3c9a2', blush: '#ee9a92', mouth: '#b8574f', eyes: '#2e1d14',
-    hair: '#6b3d22', hairShade: '#4a2816',
-    shirt: '#f08fa8', shirtShade: '#cf6d88', collar: '#fff4e4',
-    skirt: '#5b7fbf', skirtShade: '#46659e', shoes: '#5b3a29',
+    skin: '#f6d2bc', blush: '#ef9c98', mouth: '#c2304a', eyes: '#2a2f45', iris: '#6f9fd8', ring: '#e6ebf2',
+    hair: '#26232d', hairShade: '#16141b', hairLight: '#3e3a4a',
+    shirt: '#2b2832', shirtShade: '#1d1b23', necklace: '#e3cf8a',
+    skirt: '#5b7fbf', skirtShade: '#46659e', shoes: '#3a2a22',
   },
-  cat: { body: '#ec9a4e', stripe: '#c8722e', belly: '#fbe0b4', eyes: '#2f7d3a' },
+  cat: { body: '#2a2731', stripe: '#34303d', belly: '#f6f4f0', eyes: '#d6e04a' },
 };
 
 /* =====================================================================
@@ -250,10 +261,14 @@ function fromRows(rows, pal, outline) {
 const SPR = {};
 function buildSprites() {
   const A = CONFIG.abby;
+  // tank top: bare arms and shoulders
   const arms = (p, f) => {
     const la = f === 1 ? -1 : 0, ra = f === 2 ? -1 : 0;
-    p(3, 10, 1, 4 + la, A.shirt); p(3, 14 + la, 1, 1, A.skin);
-    p(12, 10, 1, 4 + ra, A.shirt); p(12, 14 + ra, 1, 1, A.skin);
+    p(3, 10, 1, 5 + la, A.skin); p(12, 10, 1, 5 + ra, A.skin);
+  };
+  const torso = p => {
+    p(4, 10, 8, 1, A.skin); p(5, 10, 1, 1, A.shirt); p(10, 10, 1, 1, A.shirt);
+    p(4, 11, 8, 4, A.shirt); p(4, 14, 8, 1, A.shirtShade);
   };
   const lowerFront = (p, f) => {
     p(4, 15, 8, 2, A.skirt); p(4, 16, 8, 1, A.skirtShade);
@@ -261,31 +276,38 @@ function buildSprites() {
     if (f === 2) { p(9, 17, 2, 1, A.skin); p(9, 18, 2, 1, A.shoes); } else { p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
   };
   const down = f => sprite(16, 20, p => {
-    p(3, 2, 10, 9, A.hairShade);
-    p(4, 3, 8, 7, A.skin);
-    p(4, 1, 8, 3, A.hair); p(3, 2, 1, 9, A.hair); p(12, 2, 1, 9, A.hair);
-    p(4, 4, 3, 1, A.hair); p(9, 4, 3, 1, A.hair); p(4, 5, 1, 1, A.hair); p(11, 5, 1, 1, A.hair);
-    p(6, 6, 1, 2, A.eyes); p(9, 6, 1, 2, A.eyes);
-    p(5, 8, 1, 1, A.blush); p(10, 8, 1, 1, A.blush); p(7, 8, 2, 1, A.mouth);
-    p(4, 10, 8, 5, A.shirt); p(4, 14, 8, 1, A.shirtShade); p(6, 10, 4, 1, A.collar);
-    arms(p, f); lowerFront(p, f);
+    p(3, 2, 10, 12, A.hairShade);                      // long hair behind, past the shoulders
+    torso(p); arms(p, f);
+    p(4, 3, 8, 7, A.skin);                              // face
+    p(4, 1, 8, 3, A.hair); p(3, 2, 1, 12, A.hair); p(12, 2, 1, 12, A.hair);
+    p(4, 4, 1, 3, A.hair);                              // left side
+    p(7, 3, 5, 1, A.hair); p(8, 4, 4, 1, A.hair);       // side-swept fringe over one eye
+    p(9, 5, 3, 2, A.hair); p(10, 7, 2, 1, A.hair); p(11, 8, 1, 2, A.hair);
+    p(5, 1, 3, 1, A.hairLight); p(9, 4, 2, 1, A.hairLight);
+    p(6, 6, 1, 1, A.eyes); p(6, 7, 1, 1, A.iris);       // blue eye
+    p(5, 8, 1, 1, A.blush); p(8, 8, 1, 1, A.blush);
+    p(7, 7, 1, 1, A.ring);                              // nose ring
+    p(6, 9, 2, 1, A.mouth);                             // red lips
+    p(7, 11, 2, 1, A.necklace);
+    lowerFront(p, f);
   });
   const up = f => sprite(16, 20, p => {
-    p(4, 10, 8, 5, A.shirt); p(4, 14, 8, 1, A.shirtShade);
-    arms(p, f); lowerFront(p, f);
-    p(4, 1, 8, 1, A.hair); p(3, 2, 10, 10, A.hair); p(4, 12, 8, 1, A.hair);
-    p(5, 4, 1, 7, A.hairShade); p(8, 3, 1, 9, A.hairShade); p(10, 5, 1, 6, A.hairShade);
+    torso(p); arms(p, f); lowerFront(p, f);
+    p(4, 1, 8, 1, A.hair); p(3, 2, 10, 11, A.hair); p(4, 13, 8, 1, A.hair);
+    p(5, 4, 1, 8, A.hairShade); p(8, 3, 1, 10, A.hairShade); p(10, 5, 1, 7, A.hairShade);
+    p(6, 2, 3, 1, A.hairLight);
   });
   const left = f => sprite(16, 20, p => {
-    p(7, 2, 6, 11, A.hairShade);
+    p(7, 2, 6, 12, A.hairShade);
+    p(5, 10, 6, 5, A.shirt); p(5, 14, 6, 1, A.shirtShade); p(5, 10, 2, 1, A.skin);
     p(4, 3, 7, 7, A.skin); p(3, 7, 1, 1, A.skin);
-    p(4, 1, 8, 2, A.hair); p(4, 3, 2, 1, A.hair);
-    p(8, 3, 5, 8, A.hair); p(9, 4, 1, 6, A.hairShade); p(11, 4, 1, 7, A.hairShade);
-    p(5, 6, 1, 2, A.eyes); p(6, 8, 1, 1, A.blush); p(4, 9, 1, 1, A.mouth);
-    p(5, 10, 6, 5, A.shirt); p(5, 14, 6, 1, A.shirtShade); p(5, 10, 3, 1, A.collar);
-    if (f === 0) { p(7, 10, 2, 4, A.shirtShade); p(7, 14, 2, 1, A.skin); }
-    else if (f === 1) { p(6, 10, 2, 3, A.shirtShade); p(5, 13, 2, 1, A.skin); }
-    else { p(8, 10, 2, 3, A.shirtShade); p(9, 13, 2, 1, A.skin); }
+    p(4, 1, 8, 2, A.hair); p(4, 3, 3, 1, A.hair); p(4, 4, 1, 1, A.hair);
+    p(8, 3, 5, 9, A.hair); p(9, 4, 1, 7, A.hairShade); p(11, 4, 1, 8, A.hairShade); p(6, 1, 3, 1, A.hairLight);
+    p(5, 6, 1, 1, A.eyes); p(5, 7, 1, 1, A.iris); p(6, 8, 1, 1, A.blush);
+    p(3, 8, 1, 1, A.ring); p(4, 9, 1, 1, A.mouth);
+    if (f === 0) { p(7, 10, 2, 5, A.skin); }
+    else if (f === 1) { p(6, 10, 2, 3, A.skin); p(5, 13, 2, 1, A.skin); }
+    else { p(8, 10, 2, 3, A.skin); p(9, 13, 2, 1, A.skin); }
     p(5, 15, 6, 2, A.skirt); p(5, 16, 6, 1, A.skirtShade);
     if (f === 0) { p(6, 17, 3, 2, A.skin); p(5, 19, 4, 1, A.shoes); }
     else if (f === 1) { p(5, 17, 2, 2, A.skin); p(4, 19, 3, 1, A.shoes); p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
@@ -298,10 +320,10 @@ function buildSprites() {
   const cat = f => sprite(12, 8, p => {
     p(10, 0, 1, 1, C.body); p(11, 1, 1, 4, C.body);
     p(3, 3, 8, 3, C.body); p(4, 5, 6, 1, C.belly);
-    p(5, 3, 1, 2, C.stripe); p(7, 3, 1, 2, C.stripe); p(9, 3, 1, 2, C.stripe);
+    p(3, 5, 7, 1, C.belly); p(1, 4, 2, 1, C.belly);
     p(0, 1, 4, 4, C.body); p(0, 0, 1, 1, C.body); p(3, 0, 1, 1, C.body);
     p(1, 2, 1, 1, C.eyes); p(0, 3, 1, 1, '#e88a8a'); p(2, 4, 1, 1, C.belly);
-    (f === 0 ? [3, 5, 8, 10] : [4, 6, 7, 9]).forEach(x => p(x, 6, 1, 2, C.body));
+    (f === 0 ? [3, 5, 8, 10] : [4, 6, 7, 9]).forEach(x => { p(x, 6, 1, 1, C.body); p(x, 7, 1, 1, C.belly); });
   });
   SPR.cat = { left: [cat(0), cat(1)] }; SPR.cat.right = SPR.cat.left.map(mirror);
 
@@ -451,6 +473,33 @@ function buildSprites() {
     p(2, 12, 8, 6, '#c0603a'); p(1, 12, 10, 2, '#d8764a');
     p(5, 4, 2, 8, '#3f9444'); disc(p, 3, 6, 3, '#4fae4a'); disc(p, 8, 4, 3, '#4fae4a'); disc(p, 6, 2, 2, '#6cc25c'); disc(p, 9, 9, 2, '#6cc25c');
   });
+  SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
+  SPR.cowboy = fromRows([
+    '.....hhhhh.....',
+    '....hhhhhhh....',
+    '....bbbbbbb....',
+    'hhhhhhhhhhhhhhh',
+    '....sssssss....',
+    '....sesssse....',
+    '....sssrsss....',
+    '....smmmmms....',
+    '.....sssss.....',
+    '......sss......',
+    '..sssssssssss..',
+    '.sssssssssssss.',
+    '.ss.sssssss.ss.',
+    '.ss.sssssss.ss.',
+    '.ss.sssosss.ss.',
+    '.ss.sssssss.ss.',
+    '.ss.cdcdcdc.ss.',
+    '.s..dcdcdcd..s.',
+    '....cdcdcdc....',
+    '....sss.sss....',
+    '....sss.sss....',
+    '....sss.sss....',
+    '...kkkk.kkkk...',
+    '..kkkkk.kkkkk..',
+  ], { h: '#9a6a34', b: '#3b2414', s: '#f3c9a2', e: '#2b1d12', r: '#e89a88', m: '#6b3d22', o: '#c98a70', c: '#cf9878', d: '#f8dcc4', k: '#6b4426' });
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
   SPR.windowIn = night => sprite(16, 14, p => {
     p(0, 0, 16, 14, '#fff4e4'); p(2, 2, 12, 10, night ? '#1f2752' : '#9fd3e8');
@@ -727,6 +776,8 @@ function buildHouse() {
         await findNote('desk');
       } });
   O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: 118, y: 31, base: 49 });
+  O({ flat: true, spr: SPR.nudesNote, x: 38, y: 84, base: 91, ix: 42, iy: 87, ir: 11, mx: 42, my: 76, label: 'Read', tag: 'nudes',
+      onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
   O({ spr: SPR.plant, x: 130, y: 78, base: 96, solid: { x: 131, y: 88, w: 10, h: 8 } });
   O({ flat: true, spr: SPR.catBed, x: 18, y: 98, base: 107, ix: 26, iy: 102, ir: 12, mx: 26, my: 92, label: 'Look',
       onInteract: () => say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`) });
@@ -796,10 +847,16 @@ function choose(question, options) {
   });
 }
 
-function showLetter(title, body) {
+function showLetter(title, body, art) {
   return new Promise(res => {
-    const el = $('letter');
+    const el = $('letter'), cv = $('letter-art');
     $('letter-title').textContent = title; $('letter-body').textContent = body;
+    cv.classList.toggle('hidden', !art);
+    if (art) {
+      const sc = 8; cv.width = art.width * sc; cv.height = art.height * sc;
+      cv.style.width = (art.width * sc / 2) + 'px'; cv.style.height = (art.height * sc / 2) + 'px';
+      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(art, 0, 0, cv.width, cv.height);
+    }
     el.classList.remove('hidden'); el.querySelector('.paper').scrollTop = 0;
     const close = () => { el.classList.add('hidden'); $('letter-close').onclick = null; ui.active = null; setUiOpen(); res(); };
     $('letter-close').onclick = close;
@@ -1014,9 +1071,9 @@ async function findNote(key) {
   hearts(game.player.x, game.player.y - 20, 4);
   const c = foundCount();
   if (c < NOTE_KEYS.length) {
-    await say(`You found a note! (${c} of ${NOTE_KEYS.length})`);
+    await say('You found a note!');
   } else if (!save.finalRead) {
-    const lines = ['That\'s all four notes!'];
+    const lines = ['That was the last note!'];
     if (isNight()) lines.push(game.map.outdoor ? 'Look... the fireflies are gathering. Follow them!' : 'The fireflies are gathering outside. Go and follow them!');
     else lines.push('There\'s one more surprise, but it only appears after dark.', 'Tip: you can nap in your bed to skip to nighttime.');
     await say(lines);
@@ -1603,6 +1660,12 @@ function render() {
     }
   }
 
+  // little labels on things
+  ctx.textAlign = 'center'; ctx.font = "8px 'Patrick Hand', cursive";
+  for (const o of m.objects) if (o.tag) {
+    ctx.fillStyle = '#3b2414'; ctx.fillText(o.tag, o.ix + 0.4, o.y + 15.4);
+    ctx.fillStyle = '#fff8e0'; ctx.fillText(o.tag, o.ix, o.y + 15);
+  }
   // floating texts
   ctx.textAlign = 'center'; ctx.font = "600 7px 'Pixelify Sans', monospace";
   for (const fl of game.floats) {
@@ -1628,7 +1691,6 @@ function updateHud() {
   if (allFound() && !save.finalRead) goal = isNight() ? '\u2728 Follow the fireflies' : '\u2728 Wait for nightfall';
   const key = n + tLabel + goal;
   if (key === hudCache) return; hudCache = key;
-  $('hud-notes').textContent = `\u2709 Notes ${n}/${NOTE_KEYS.length}`;
   $('hud-time').textContent = tLabel;
   $('goal').textContent = goal; $('goal').classList.toggle('hidden', !goal);
 }
@@ -1668,11 +1730,7 @@ function startGame() {
   if (!save.seenIntro) {
     save.seenIntro = true; persist();
     game.busy = true;
-    say([
-      `Welcome to your little farm, ${CONFIG.name}!`,
-      `There are ${NOTE_KEYS.length} notes hidden around the farm, just for you. Can you find them all?`,
-      isTouch ? 'Tap anywhere to walk there. Tap on things to look at them, pet the animals, and more!' : 'Click anywhere to walk there, and click on things to use them. (Arrow keys and E work too.)',
-    ]).then(() => { game.busy = false; });
+    showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
   }
 }
 
