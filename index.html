@@ -29,7 +29,7 @@
   }
   .chip { padding: 4px 10px; font-size: 17px; white-space: nowrap; }
   #hud-left { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  #goal { font-size: 15px; background: #fff3d6; }
+  #goal, #bouquet { font-size: 15px; background: #fff3d6; }
   /* hint (keyboard players) */
   #hint {
     position: fixed; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
@@ -111,6 +111,7 @@
 <div id="hud" class="hidden">
   <div id="hud-left">
     <div class="panel chip hidden" id="goal"></div>
+    <div class="panel chip hidden" id="bouquet"></div>
   </div>
   <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
 </div>
@@ -170,6 +171,7 @@ const CONFIG = {
   me: {
     firstLines: ['Oh hey, you found me!', 'I was hoping you would.'],
     lines: ['Hi again :)', 'Having fun on your farm?', 'Have you found all the notes yet?'],
+    flowerLines: ['For me? They\'re beautiful.', 'Thank you :)'],
     skin: '#e2b08c', skinShade: '#c99272', hair: '#1f1a18', beard: '#2b211d', eyes: '#3a2418', lips: '#c0827a',
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
@@ -372,12 +374,20 @@ function buildSprites() {
     p(9, 32, 4, 8, '#6a4224');
     for (let i = 0; i < 3; i++) { const top = 2 + i * 9; for (let r = 0; r < 14; r++) { const w = Math.floor(r * 0.72) + 1; p(11 - w, top + r, w * 2, 1, r % 4 === 3 ? '#245c34' : '#2f7444'); p(11 - w, top + r, 1, 1, '#3f8a52'); } }
   });
-  SPR.oak = sprite(42, 52, p => {
+  const oakSpr = heart => sprite(42, 52, p => {
     p(16, 32, 10, 19, '#74472a'); p(16, 32, 3, 19, '#8a5a36'); p(23, 32, 3, 19, '#5a3620'); p(12, 48, 18, 3, '#64401f');
-    // carved heart
-    p(19, 39, 2, 1, '#4a2a16'); p(22, 39, 2, 1, '#4a2a16'); p(18, 40, 7, 1, '#4a2a16'); p(19, 41, 5, 1, '#4a2a16'); p(20, 42, 3, 1, '#4a2a16'); p(21, 43, 1, 1, '#4a2a16');
+    if (heart) p(19, 39, 2, 1, '#4a2a16'); p(22, 39, 2, 1, '#4a2a16'); p(18, 40, 7, 1, '#4a2a16'); p(19, 41, 5, 1, '#4a2a16'); p(20, 42, 3, 1, '#4a2a16'); p(21, 43, 1, 1, '#4a2a16');
     disc(p, 21, 18, 17, '#2c7136'); disc(p, 13, 17, 11, '#3a8a40'); disc(p, 29, 16, 11, '#3a8a40'); disc(p, 21, 25, 12, '#357f3c');
     disc(p, 14, 12, 6, '#56a849'); disc(p, 27, 10, 6, '#56a849'); disc(p, 12, 10, 3, '#86cf6a'); disc(p, 26, 8, 2, '#86cf6a');
+  });
+  SPR.oak = oakSpr(true); SPR.swingTree = oakSpr(false);
+  SPR.pickFlower = ['#ff6f96', '#ffd34a', '#b48cff', '#ffffff', '#ff9a4a'].map(c => sprite(7, 10, p => {
+    p(3, 4, 1, 6, '#3f9444'); p(1, 6, 2, 1, '#4fae4a'); p(4, 7, 2, 1, '#4fae4a');
+    p(2, 0, 3, 1, c); p(1, 1, 5, 2, c); p(2, 3, 3, 1, c); p(3, 1, 1, 2, '#ffe27a');
+  }, '#2b5a24'));
+  SPR.jar = sprite(8, 11, p => {
+    p(1, 0, 6, 2, '#a8703f'); p(1, 1, 6, 1, '#8a5a32');
+    p(0, 2, 8, 9, '#a9d3dc'); p(1, 3, 6, 7, '#d4eef2'); p(1, 3, 1, 5, '#ffffff');
   });
 
   // House (day and night versions)
@@ -501,7 +511,7 @@ function buildSprites() {
     '..kkkkk.kkkkk..',
   ], { h: '#9a6a34', b: '#3b2414', s: '#c98d62', e: '#2b1d12', E: '#2b1d12', H: '#1f1a18', w: '#1f1a18', W: '#1f1a18', r: '#a86c48', m: '#2b211d', p: '#b8786a', o: '#9a603e', c: '#a8704a', d: '#dcaa82', k: '#6b4426' });
   const M = CONFIG.me;
-  const meSpr = wave => sprite(16, 22, p => {
+  const meSpr = (wave, flowers) => sprite(16, 22, p => {
     p(3, 12, 10, 6, M.suit); p(5, 13, 1, 4, M.suitShade); p(10, 13, 1, 4, M.suitShade);
     p(6, 12, 4, 3, M.shirt); p(7, 12, 2, 1, M.tieShade); p(7, 13, 2, 5, M.tie);
     p(2, 12, 1, 6, M.suit); p(2, 18, 1, 1, M.skin);
@@ -514,8 +524,12 @@ function buildSprites() {
     p(6, 6, 1, 1, M.eyes); p(9, 6, 1, 1, M.eyes); p(7, 7, 2, 1, M.skinShade);
     p(4, 7, 1, 4, M.beard); p(11, 7, 1, 4, M.beard); p(6, 8, 4, 1, M.beard); p(5, 9, 6, 2, M.beard); p(5, 11, 6, 1, M.beard);
     p(7, 9, 2, 1, M.lips);
+    if (flowers) {
+      p(7, 14, 2, 3, '#3f9444'); p(6, 16, 4, 1, '#f7e6bf');
+      p(5, 12, 2, 2, '#ff6f96'); p(7, 11, 2, 2, '#ffd34a'); p(9, 12, 2, 2, '#b48cff'); p(7, 13, 2, 1, '#ffffff'); p(6, 11, 1, 1, '#ff9a4a');
+    }
   });
-  SPR.me = meSpr(false); SPR.meWave = meSpr(true);
+  SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
   SPR.windowIn = night => sprite(16, 14, p => {
     p(0, 0, 16, 14, '#fff4e4'); p(2, 2, 12, 10, night ? '#1f2752' : '#9fd3e8');
@@ -640,7 +654,7 @@ function buildFarm() {
     trees.push({ cx: 4 + Math.floor(rnd() * 5), base: y, kind: rnd() < 0.35 ? 'pine' : 'round' });
     trees.push({ cx: PW - 4 - Math.floor(rnd() * 5), base: y, kind: rnd() < 0.35 ? 'pine' : 'round' });
   }
-  const inner = [[14, 18, 'fruit'], [19, 21, 'round'], [13, 10, 'blossom'], [31, 8, 'pine'], [2, 10, 'round'], [15, 3, 'pine'], [22, 17, 'blossom'], [12, 21, 'fruit2'], [30, 22, 'pine'], [17, 24, 'round']];
+  const inner = [[14, 18, 'fruit'], [13, 10, 'blossom'], [31, 8, 'pine'], [2, 10, 'round'], [15, 3, 'pine'], [22, 17, 'blossom'], [12, 21, 'fruit2'], [30, 22, 'pine'], [17, 24, 'round']];
   for (const [tx, ty, kind] of inner) trees.push({ cx: tx * TS + 8, base: ty * TS + 14, kind, solid: true });
   const treeSpr = { round: SPR.treeRound(null), fruit: SPR.treeRound('#e0483e'), fruit2: SPR.treeRound('#ffb03a'), blossom: SPR.treeBlossom, pine: SPR.pine };
   for (const t of trees) {
@@ -704,15 +718,48 @@ function buildFarm() {
     O({ spr: SPR.rock, x: x - 6, y: y - 8, base: y, solid: { x: x - 5, y: y - 5, w: 10, h: 5 } });
   }
 
+  // swing tree
+  const swT = { cx: 19 * TS + 8, base: 21 * TS + 14 };
+  bakeShadow(g, swT.cx, swT.base - 1, 16, 5);
+  O({ spr: SPR.swingTree, x: swT.cx - 21, y: swT.base - 52, base: swT.base, solid: { x: swT.cx - 7, y: swT.base - 8, w: 14, h: 8 } });
+  const swX = swT.cx + 15, swY = swT.base + 4;
+  m.swing = { x: swX, y: swY };
+  O({ x: swX - 10, y: swY - 30, base: swY + 2, draw: drawSwing, ix: swX, iy: swY - 2, ir: 12, mx: swX, my: swY - 32, label: 'Swing', onInteract: startSwing });
+
+  // flowers to pick
+  {
+    const R = mulberry32(909), spots = [];
+    let guard = 0;
+    while (spots.length < 16 && guard++ < 2000) {
+      const x = 24 + Math.floor(R() * (PW - 48)), y = 44 + Math.floor(R() * (PH - 70)), tx = x >> 4, ty = y >> 4;
+      if (isPath(tx, ty) || m.solid[ty * W + tx] || isPen(tx, ty) || m.pondD(x, y) < 1.5) continue;
+      if (tx >= 3 && tx <= 11 && ty >= 2 && ty <= 10) continue;
+      if (tx >= 23 && tx <= 29 && ty >= 18 && ty <= 23) continue;
+      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - swX, y - swY) < 30) continue;
+      if (spots.some(([a, b]) => Math.hypot(a - x, b - y) < 40)) continue;
+      spots.push([x, y]);
+    }
+    spots.forEach(([x, y], i) => {
+      const picked = () => game.picked.has(i);
+      O({ getSpr: () => picked() ? null : SPR.pickFlower[i % SPR.pickFlower.length], hidden: picked, x: x - 3, y: y - 10, base: y,
+          ix: x, iy: y - 3, ir: 10, mx: x, my: y - 17, label: 'Pick', onInteract: () => pickFlower(i, x, y) });
+    });
+  }
+
   // him
   const meX = 452, meY = 74;
   m.me = { x: meX, y: meY };
   bakeShadow(g, meX, meY - 1, 6, 2);
-  O({ getSpr: () => (Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2 ? SPR.meWave : SPR.me), x: meX - 8, y: meY - 22, base: meY,
+  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 8, y: meY - 22, base: meY,
       solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 4, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
       onInteract: async () => {
         hearts(meX, meY - 24, 4);
-        if (!save.foundMe) { save.foundMe = true; persist(); return say(CONFIG.me.firstLines); }
+        if (!save.foundMe) { save.foundMe = true; persist(); await say(CONFIG.me.firstLines); if (!save.bouquet) return; }
+        if (save.bouquet > 0) {
+          const n = save.bouquet; save.bouquet = 0; save.gaveFlowers = (save.gaveFlowers || 0) + n; persist(); updateHud();
+          hearts(meX, meY - 24, 8);
+          return say([`You give him a bouquet of ${n} flower${n > 1 ? 's' : ''}.`, ...CONFIG.me.flowerLines]);
+        }
         const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
       } });
 
@@ -794,6 +841,8 @@ function buildHouse() {
   O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: 118, y: 31, base: 49 });
   O({ spr: SPR.nudesNote, x: 126, y: 30, base: 49, ix: 131, iy: 35, ir: 10, mx: 131, my: 11, label: 'Read', tag: 'nudes', priority: true,
       onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
+  O({ spr: SPR.jar, x: 36, y: 30, base: 41, solid: { x: 36, y: 35, w: 8, h: 6 }, ix: 40, iy: 38, ir: 11, mx: 40, my: 22, label: 'Look', onInteract: jarInteract });
+  m.jar = [40, 35];
   O({ spr: SPR.plant, x: 130, y: 78, base: 96, solid: { x: 131, y: 88, w: 10, h: 8 } });
   O({ flat: true, spr: SPR.catBed, x: 18, y: 98, base: 107, ix: 26, iy: 102, ir: 12, mx: 26, my: 92, label: 'Look',
       onInteract: () => say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`) });
@@ -1026,7 +1075,7 @@ const game = {
   player: { x: 7.5 * TS, y: 10 * TS, dir: 'down', moving: false, anim: 0 },
   cat: { x: 6 * TS, y: 10 * TS, dir: 'right', moving: false, anim: 0, map: 'farm', petT: 0 },
   chickens: [], ducks: [], particles: [], floats: [], crumbs: [], fireflies: [], guides: [],
-  fishing: null, holding: null, smokeT: 0,
+  fishing: null, holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
 };
 window.game = game; window.view = view; // handy for testing
 
@@ -1114,6 +1163,60 @@ async function blanketInteract() {
   await openSky();
 }
 
+function pickFlower(i, x, y) {
+  game.picked.add(i);
+  save.bouquet = (save.bouquet || 0) + 1; persist(); updateHud();
+  floatText(x, y - 14, '+1 flower');
+  if (!save.pickedOnce) { save.pickedOnce = true; persist(); return say(['You picked a flower.', 'Maybe someone around here would love a bouquet...']); }
+}
+async function jarInteract() {
+  const n = save.jar || 0;
+  if (!n) return say('An empty glass jar. Maybe you could catch some fireflies at night.');
+  const i = await choose(`${n} firefl${n > 1 ? 'ies' : 'y'} glowing softly in the jar.`, ['Let them go', 'Keep them']);
+  if (i !== 0) return;
+  const [jx, jy] = game.map.jar;
+  for (let k = 0; k < n; k++) game.particles.push({ type: 'spark', x: jx + (Math.random() - 0.5) * 4, y: jy, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 25, life: 1.6 + Math.random(), max: 2.4 });
+  save.jar = 0; persist();
+  await say('You open the jar and the fireflies drift away, glowing.');
+}
+function tryCatch(ff) {
+  const P = game.player;
+  if (!game.fireflies.includes(ff)) return;
+  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 24, 'It got away!'); return; }
+  game.fireflies.splice(game.fireflies.indexOf(ff), 1);
+  for (let k = 0; k < 6; k++) game.particles.push({ type: 'spark', x: ff.x, y: ff.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5 });
+  save.jar = (save.jar || 0) + 1; persist();
+  floatText(P.x, P.y - 24, 'Caught one!');
+  if (!save.caughtOnce) { save.caughtOnce = true; persist(); game.busy = true; say(['You caught a firefly!', 'It\'s glowing in a jar in your house now.']).then(() => game.busy = false); }
+}
+function startSwing() {
+  const s = game.map.swing, P = game.player;
+  game.walk = null; game.swing = { t: 0, nextFloat: 1.5 };
+  P.x = s.x; P.y = s.y + 6; P.dir = 'down'; P.moving = false;
+}
+function stopSwing() {
+  const s = game.map.swing;
+  game.swing = null; game.player.y = s.y + 12;
+}
+function drawSwing() {
+  const s = game.map.swing, sw = game.swing, t = sw ? sw.t : game.time * 0.4;
+  const off = Math.sin(t * 2.4) * (sw ? 4 : 0.5), seatY = Math.round(s.y + off), top = s.y - 30;
+  ctx.fillStyle = 'rgba(30,40,20,0.22)'; ctx.fillRect(s.x - 7, s.y + 3, 14, 2);
+  ctx.fillStyle = '#7a5a3a'; ctx.fillRect(s.x - 7, top, 1, seatY - top); ctx.fillRect(s.x + 6, top, 1, seatY - top);
+  if (sw) blit(SPR.abby.down[0], s.x - 8, seatY - 15);
+  ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
+  ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
+}
+function newDay() {
+  save.day = (save.day || 0) + 1;
+  const r = Math.random();
+  save.weather = r < 0.55 ? 'clear' : r < 0.8 ? 'rain' : 'snow';
+  persist();
+  game.picked.clear();
+  const m = game.maps.farm;
+  while (game.fireflies.length < 34) game.fireflies.push({ x: 30 + Math.random() * (m.w * TS - 60), y: 50 + Math.random() * (m.h * TS - 80), vx: 0, vy: 0, ph: Math.random() * 6.28 });
+}
+
 function bedInteract() { return say('Your cozy bed. You\'re not sleepy yet.'); }
 async function skipTime() {
   if (!game.started || ui.active || game.busy || game.transition) return;
@@ -1121,6 +1224,7 @@ async function skipTime() {
   const night = isNight();
   await new Promise(r => { $('fade').style.transition = 'opacity .6s'; $('fade').style.opacity = 1; setTimeout(r, 700); });
   game.t = night ? 0.02 : 0.68; game.dark = darknessAt(game.t);
+  if (night) newDay();
   await new Promise(r => setTimeout(r, 400));
   $('fade').style.opacity = 0;
   await new Promise(r => setTimeout(r, 600)); $('fade').style.transition = '';
@@ -1225,6 +1329,7 @@ function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
   if (game.fishing) { fishAction(); return; }
+  if (game.swing) { stopSwing(); return; }
   if (game.transition) return;
   interact();
 }
@@ -1284,6 +1389,14 @@ function faceToward(x, y) {
 function tapWorld(wx, wy) {
   const m = game.map, P = game.player;
   if (m.name === 'house' && wy > 6.6 * TS && wx > 4.5 * TS && wx < 6.5 * TS) return walkTo(5.5 * TS, 7 * TS + 8, null, 3, [5.5 * TS, 7 * TS + 12]);
+  if (m.outdoor && game.dark > 0.5) {
+    let ff = null, fd = 18;
+    for (const f of game.fireflies) { const d = Math.hypot(wx - f.x, wy - f.y); if (d < fd) { fd = d; ff = f; } }
+    if (ff) {
+      if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) < 30) return tryCatch(ff);
+      return walkTo(ff.x, ff.y + 10, () => tryCatch(ff), 10);
+    }
+  }
   let best = null, bd = 1e9;
   const consider = (t, d) => { if (d < bd) { bd = d; best = t; } };
   for (const o of m.objects) {
@@ -1370,6 +1483,7 @@ function inputVec() {
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
     if (game.fishing) { fishAction(); return; }
+    if (game.swing) { stopSwing(); return; }
     if (game.busy || game.transition) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
@@ -1393,13 +1507,36 @@ $('dialog').addEventListener('click', () => { if (ui.active && !ui.active.choice
    ===================================================================== */
 function update(dt) {
   game.time += dt;
-  if (!ui.active && !game.busy && game.started) game.t = (game.t + dt / CYCLE) % 1;
+  if (!ui.active && !game.busy && game.started) { const pt = game.t; game.t = (game.t + dt / CYCLE) % 1; if (game.t < pt) newDay(); }
+  // swing
+  if (game.swing) {
+    const sw = game.swing; sw.t += dt;
+    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 28, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
+    if (inputVec()[0] || inputVec()[1]) stopSwing();
+  }
+  // weather particles
+  const wAmt = game.map.outdoor && save.weather && save.weather !== 'clear' ? clamp(1 - game.dark * 1.6, 0, 1) : 0;
+  game.wAmt = wAmt;
+  if (wAmt > 0) {
+    const rain = save.weather === 'rain', N = rain ? 150 : 90;
+    while (game.drops.length < N) game.drops.push({ x: Math.random() * view.w, y: Math.random() * view.h, s: Math.random() });
+    for (const d of game.drops) {
+      if (rain) { d.y += (260 + d.s * 80) * dt; d.x -= 50 * dt; }
+      else { d.y += (16 + d.s * 14) * dt; d.x += Math.sin(game.time * 1.3 + d.s * 9) * 8 * dt; }
+      if (d.y > view.h + 6) { d.y = -6; d.x = Math.random() * (view.w + 40); }
+      if (d.x < -6) d.x += view.w + 12; if (d.x > view.w + 40) d.x -= view.w + 40;
+    }
+    if (rain && game.map.pond && Math.random() < 0.35) {
+      const pd = game.map.pond, a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 0.85;
+      game.particles.push({ type: 'ripple', x: pd.cx + Math.cos(a) * pd.rx * r, y: pd.cy + Math.sin(a) * pd.ry * r, life: 0.5, max: 0.5 });
+    }
+  }
   game.dark = darknessAt(game.t);
   const P = game.player, m = game.map;
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.fishing && !game.transition) {
+  if (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1507,7 +1644,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.fishing && !game.transition) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) ? findTarget() : null;
   updateHint();
 }
 
@@ -1528,6 +1665,7 @@ function render() {
   view.camX = camX; view.camY = camY;
   ctx.setTransform(z, 0, 0, z, -camX * z, -camY * z);
   ctx.drawImage(m.ground, 0, 0);
+  if (game.wAmt > 0 && save.weather === 'snow') { ctx.fillStyle = `rgba(242,247,255,${0.45 * game.wAmt})`; ctx.fillRect(0, 0, MW, MH); }
   const T = game.time;
 
   if (m.outdoor) {
@@ -1561,8 +1699,8 @@ function render() {
   }
   // y-sorted entities
   const list = [];
-  for (const o of m.objects) if (!o.flat && inView(o)) list.push({ base: o.base, draw: () => blit(o.getSpr ? o.getSpr() : o.spr, o.x, o.y) });
-  list.push({ base: P.y, draw: () => {
+  for (const o of m.objects) if (!o.flat && inView(o)) list.push({ base: o.base, draw: o.draw || (() => blit(o.getSpr ? o.getSpr() : o.spr, o.x, o.y)) });
+  if (!game.swing) list.push({ base: P.y, draw: () => {
     shadow(P.x, P.y, 10);
     const fr = P.moving ? [1, 0, 2, 0][Math.floor(P.anim * 8) % 4] : 0;
     blit(SPR.abby[P.dir][fr], P.x - 8, P.y - 20);
@@ -1605,6 +1743,7 @@ function render() {
   for (const p of game.particles) {
     if (p.type === 'heart') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); blit(SPR.heart, p.x - 3, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'smoke') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,235,235,${0.55 * (1 - k)})`; const r = 2 + k * 4; ctx.fillRect(Math.round(p.x - r / 2), Math.round(p.y - r / 2), Math.round(r), Math.round(r)); }
+    else if (p.type === 'spark') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(250,255,170,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.fillStyle = `rgba(220,255,120,${a * 0.35})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1632,6 +1771,7 @@ function render() {
       }
     } else {
       lights.push([m.deskLamp[0], m.deskLamp[1], 60, 0.9]);
+      if (save.jar) lights.push([m.jar[0], m.jar[1], Math.min(56, 18 + save.jar * 4), 0.85]);
     }
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
@@ -1650,6 +1790,34 @@ function render() {
       ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+  // firefly jar glow
+  if (m.jar && save.jar) {
+    const [jx, jy] = m.jar;
+    for (let i = 0; i < Math.min(save.jar, 10); i++) {
+      const x = jx - 2 + ((Math.sin(T * 1.3 + i * 2.1) + 1) * 2.4), y = jy - 1 + ((Math.cos(T * 1.1 + i * 1.7) + 1) * 2.6);
+      const a = 0.5 + 0.5 * Math.sin(T * 3 + i);
+      ctx.fillStyle = `rgba(245,255,150,${0.5 + a * 0.5})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(jx, jy + 2, 0, jx, jy + 2, 10 + Math.min(save.jar, 10));
+    gr.addColorStop(0, 'rgba(220,255,120,0.35)'); gr.addColorStop(1, 'rgba(220,255,120,0)');
+    ctx.fillStyle = gr; ctx.fillRect(jx - 24, jy - 22, 48, 48);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // weather
+  if (game.wAmt > 0) {
+    const a = game.wAmt;
+    if (save.weather === 'rain') {
+      ctx.fillStyle = `rgba(40,55,90,${0.22 * a})`; ctx.fillRect(camX, camY, view.w, view.h);
+      ctx.strokeStyle = `rgba(200,220,255,${0.55 * a})`; ctx.lineWidth = 0.7; ctx.beginPath();
+      for (const d of game.drops) { const x = camX + d.x, y = camY + d.y; ctx.moveTo(x, y); ctx.lineTo(x + 1.5, y - 6); }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = `rgba(235,242,255,${0.14 * a})`; ctx.fillRect(camX, camY, view.w, view.h);
+      ctx.fillStyle = `rgba(255,255,255,${0.9 * a})`;
+      for (const d of game.drops) ctx.fillRect(Math.round(camX + d.x), Math.round(camY + d.y), d.s > 0.6 ? 2 : 1, d.s > 0.6 ? 2 : 1);
+    }
   }
   // dusk / dawn tint
   const tint = game.t > 0.5 && game.t < 0.68 ? Math.sin(clamp((game.t - 0.5) / 0.18, 0, 1) * Math.PI) : game.t > 0.9 ? Math.sin(clamp((game.t - 0.9) / 0.1, 0, 1) * Math.PI) * 0.6 : 0;
@@ -1704,13 +1872,16 @@ function render() {
 let hudCache = '';
 function updateHud() {
   const n = foundCount();
-  const tLabel = game.t < 0.55 ? '\u2600 Day' : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
+  const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
+  const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
   let goal = '';
   if (allFound() && !save.finalRead) goal = isNight() ? '\u2728 Follow the fireflies' : '\u2728 Tap \u2600 to skip to night';
-  const key = n + tLabel + goal;
+  const bq = save.bouquet || 0;
+  const key = n + tLabel + goal + bq;
   if (key === hudCache) return; hudCache = key;
   $('hud-time').textContent = tLabel;
   $('goal').textContent = goal; $('goal').classList.toggle('hidden', !goal);
+  $('bouquet').textContent = `\u273F Bouquet: ${bq}`; $('bouquet').classList.toggle('hidden', !bq);
 }
 let hintCache = null;
 function updateHint() {
