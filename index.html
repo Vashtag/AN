@@ -169,11 +169,7 @@ const CONFIG = {
   // Opens the first time she visits.
   welcome: {
     title: 'hi abby',
-    text: "this is your very own little farm. it's all yours now!\n\n" +
-      "to walk around, just tap where you want to go. tap on things to look at them or use them.\n\n" +
-      "Betty the cat will follow you everywhere (you can pet her). say hi to the chickens, go fishing or feed the ducks at the pond, and have a look inside your house. if you get sleepy, your bed can skip to night or morning.\n\n" +
-      "there are a few notes hidden around the farm, just for you. see if you can find them all... and once you have, wait until it gets dark.\n\n" +
-      "have fun exploring!",
+    text: "welcome to your very own little farm!\n\nenjoy :)",
   },
 
   // The four hidden notes. Use \n for a new line.
@@ -768,7 +764,7 @@ function buildHouse() {
         onInteract: () => showPhoto(i) });
   });
   O({ spr: SPR.bed, x: 16, y: 32, base: 62, solid: { x: 16, y: 32, w: 16, h: 30 }, ix: 33, iy: 46, ir: 12, mx: 24, my: 30, label: 'Sleep', onInteract: bedInteract });
-  O({ spr: SPR.desk, x: 113, y: 28, base: 48, solid: { x: 113, y: 34, w: 30, h: 14 }, ix: 128, iy: 47, ir: 14, mx: 121, my: 22, label: () => save.found.desk ? 'Look' : 'Read',
+  O({ spr: SPR.desk, x: 113, y: 28, base: 48, solid: { x: 113, y: 34, w: 30, h: 14 }, ix: 121, iy: 47, ir: 12, mx: 121, my: 22, label: () => save.found.desk ? 'Look' : 'Read',
       sparkle: () => !save.found.desk,
       onInteract: async () => {
         if (save.found.desk) return say('Your desk. The note is safe with you now.');
@@ -776,7 +772,7 @@ function buildHouse() {
         await findNote('desk');
       } });
   O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: 118, y: 31, base: 49 });
-  O({ flat: true, spr: SPR.nudesNote, x: 38, y: 84, base: 91, ix: 42, iy: 87, ir: 11, mx: 42, my: 76, label: 'Read', tag: 'nudes',
+  O({ spr: SPR.nudesNote, x: 126, y: 30, base: 49, ix: 131, iy: 35, ir: 10, mx: 131, my: 11, label: 'Read', tag: 'nudes', priority: true,
       onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
   O({ spr: SPR.plant, x: 130, y: 78, base: 96, solid: { x: 131, y: 88, w: 10, h: 8 } });
   O({ flat: true, spr: SPR.catBed, x: 18, y: 98, base: 107, ix: 26, iy: 102, ir: 12, mx: 26, my: 92, label: 'Look',
@@ -1275,6 +1271,7 @@ function tapWorld(wx, wy) {
     let d = Math.hypot(wx - o.ix, wy - o.iy);
     const spr = o.getSpr ? o.getSpr() : o.spr;
     if (spr && !o.flat && wx >= o.x && wx <= o.x + spr.width && wy >= o.y && wy <= o.base) d = Math.min(d, 6);
+    if (o.priority && spr && wx >= o.x - 2 && wx <= o.x + spr.width + 1 && wy >= o.y - 2 && wy <= o.y + spr.height + 1) d = 0;
     if (d < (o.ir || 12) + 8) consider({ o, x: o.ix, y: o.iy, run: () => o.onInteract() }, d);
   }
   const c = game.cat;
@@ -1663,8 +1660,8 @@ function render() {
   // little labels on things
   ctx.textAlign = 'center'; ctx.font = "8px 'Patrick Hand', cursive";
   for (const o of m.objects) if (o.tag) {
-    ctx.fillStyle = '#3b2414'; ctx.fillText(o.tag, o.ix + 0.4, o.y + 15.4);
-    ctx.fillStyle = '#fff8e0'; ctx.fillText(o.tag, o.ix, o.y + 15);
+    ctx.fillStyle = '#3b2414'; ctx.fillText(o.tag, o.ix + 0.4, o.y - 1.6);
+    ctx.fillStyle = '#fff8e0'; ctx.fillText(o.tag, o.ix, o.y - 2);
   }
   // floating texts
   ctx.textAlign = 'center'; ctx.font = "600 7px 'Pixelify Sans', monospace";
