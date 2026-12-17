@@ -29,6 +29,8 @@
   }
   .chip { padding: 4px 10px; font-size: 17px; white-space: nowrap; }
   #hud-left { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #hud-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  #hud-sound { font-size: 15px; background: #fff3d6; }
   #goal, #bouquet { font-size: 15px; background: #fff3d6; }
   /* hint (keyboard players) */
   #hint {
@@ -113,7 +115,10 @@
     <div class="panel chip hidden" id="goal"></div>
     <div class="panel chip hidden" id="bouquet"></div>
   </div>
-  <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
+  <div id="hud-right">
+    <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
+    <div class="panel chip" id="hud-sound" style="pointer-events:auto;cursor:pointer">♪ On</div>
+  </div>
 </div>
 <div id="hint" class="panel chip hidden"></div>
 
@@ -224,7 +229,6 @@ const CONFIG = {
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const TS = 16;
-const CYCLE = 360; // seconds for a full day
 const DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -266,72 +270,33 @@ function fromRows(rows, pal, outline) {
    ===================================================================== */
 const SPR = {};
 function buildSprites() {
-  const A = CONFIG.abby;
-  // tank top: bare arms and shoulders
-  const arms = (p, f) => {
-    const la = f === 1 ? -1 : 0, ra = f === 2 ? -1 : 0;
-    p(3, 10, 1, 5 + la, A.skin); p(12, 10, 1, 5 + ra, A.skin);
-  };
-  const torso = p => {
-    p(4, 10, 8, 1, A.skin); p(5, 10, 1, 1, A.shirt); p(10, 10, 1, 1, A.shirt);
-    p(4, 11, 8, 4, A.shirt); p(4, 14, 8, 1, A.shirtShade);
-  };
-  const lowerFront = (p, f) => {
-    p(4, 15, 8, 2, A.skirt); p(4, 16, 8, 1, A.skirtShade);
-    if (f === 1) { p(5, 17, 2, 1, A.skin); p(5, 18, 2, 1, A.shoes); } else { p(5, 17, 2, 2, A.skin); p(5, 19, 2, 1, A.shoes); }
-    if (f === 2) { p(9, 17, 2, 1, A.skin); p(9, 18, 2, 1, A.shoes); } else { p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
-  };
-  const down = f => sprite(16, 20, p => {
-    p(3, 2, 10, 12, A.hairShade);                      // long hair behind, past the shoulders
-    torso(p); arms(p, f);
-    p(4, 3, 8, 7, A.skin);                              // face
-    p(4, 1, 8, 3, A.hair); p(3, 2, 1, 12, A.hair); p(12, 2, 1, 12, A.hair);
-    p(4, 4, 1, 3, A.hair);                              // left side
-    p(7, 3, 5, 1, A.hair); p(8, 4, 4, 1, A.hair);       // side-swept fringe over one eye
-    p(9, 5, 3, 2, A.hair); p(10, 7, 2, 1, A.hair); p(11, 8, 1, 2, A.hair);
-    p(5, 1, 3, 1, A.hairLight); p(9, 4, 2, 1, A.hairLight);
-    p(6, 6, 1, 1, A.eyes); p(6, 7, 1, 1, A.iris);       // blue eye
-    p(5, 8, 1, 1, A.blush); p(8, 8, 1, 1, A.blush);
-    p(7, 7, 1, 1, A.ring);                              // nose ring
-    p(6, 9, 2, 1, A.mouth);                             // red lips
-    p(7, 11, 2, 1, A.necklace);
-    lowerFront(p, f);
-  });
-  const up = f => sprite(16, 20, p => {
-    torso(p); arms(p, f); lowerFront(p, f);
-    p(4, 1, 8, 1, A.hair); p(3, 2, 10, 11, A.hair); p(4, 13, 8, 1, A.hair);
-    p(5, 4, 1, 8, A.hairShade); p(8, 3, 1, 10, A.hairShade); p(10, 5, 1, 7, A.hairShade);
-    p(6, 2, 3, 1, A.hairLight);
-  });
-  const left = f => sprite(16, 20, p => {
-    p(7, 2, 6, 12, A.hairShade);
-    p(5, 10, 6, 5, A.shirt); p(5, 14, 6, 1, A.shirtShade); p(5, 10, 2, 1, A.skin);
-    p(4, 3, 7, 7, A.skin); p(3, 7, 1, 1, A.skin);
-    p(4, 1, 8, 2, A.hair); p(4, 3, 3, 1, A.hair); p(4, 4, 1, 1, A.hair);
-    p(8, 3, 5, 9, A.hair); p(9, 4, 1, 7, A.hairShade); p(11, 4, 1, 8, A.hairShade); p(6, 1, 3, 1, A.hairLight);
-    p(5, 6, 1, 1, A.eyes); p(5, 7, 1, 1, A.iris); p(6, 8, 1, 1, A.blush);
-    p(3, 8, 1, 1, A.ring); p(4, 9, 1, 1, A.mouth);
-    if (f === 0) { p(7, 10, 2, 5, A.skin); }
-    else if (f === 1) { p(6, 10, 2, 3, A.skin); p(5, 13, 2, 1, A.skin); }
-    else { p(8, 10, 2, 3, A.skin); p(9, 13, 2, 1, A.skin); }
-    p(5, 15, 6, 2, A.skirt); p(5, 16, 6, 1, A.skirtShade);
-    if (f === 0) { p(6, 17, 3, 2, A.skin); p(5, 19, 4, 1, A.shoes); }
-    else if (f === 1) { p(5, 17, 2, 2, A.skin); p(4, 19, 3, 1, A.shoes); p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
-    else { p(6, 17, 2, 2, A.skin); p(5, 19, 3, 1, A.shoes); p(8, 17, 2, 1, A.skin); p(8, 18, 2, 1, A.shoes); }
-  });
-  SPR.abby = { down: [0, 1, 2].map(down), up: [0, 1, 2].map(up), left: [0, 1, 2].map(left) };
-  SPR.abby.right = SPR.abby.left.map(mirror);
+  // Characters are drawn as pixel rows (see the letter key in each palette).
+  const PAL_ABBY = {
+  H: '#26232d', h: '#16141b', L: '#4a4558',
+  S: '#f6d2bc', s: '#e3b39b', B: '#f2a3a3',
+  b: '#2a1f22', P: '#1d2a44', I: '#6f9fd8', W: '#ffffff', M: '#7a4a3a',
+  R: '#c2304a', r: '#9a2238', N: '#dfe6ef',
+  G: '#e2b84a', X: '#c98a3a',
+  T: '#2b2832', t: '#3f3b48',
+  J: '#8fb0d9', j: '#6d8fbf',
+  O: '#f4f1ea', o: '#c9c3b8',
+};
+  const ABBY_DOWN = [['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.JJJJ......', '.....OOOO.OOOO......', '.....oooo.oooo......'],
+    ['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....OOOO.JJJJ......', '.....oooo.OOOO......', '..........oooo......'],
+    ['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.OOOO......', '.....OOOO.oooo......', '.....oooo...........']];
+  const ABBY_UP = [['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.JJJJ......', '.....OOOO.OOOO......', '.....oooo.oooo......'],
+    ['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....OOOO.JJJJ......', '.....oooo.OOOO......', '..........oooo......'],
+    ['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.OOOO......', '.....OOOO.oooo......', '.....oooo...........']];
+  const ABBY_RIGHT = [['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJJJJ.......', '.......JJJjJJ.......', '.......JJJJJJ.......', '.......OOOOOOO......', '.......ooooooo......'],
+    ['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJ.JJJ......', '......JJJ...JJJ.....', '......JJj...jJJ.....', '.....OOOO...OOOO....', '.....oooo...oooo....'],
+    ['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJ.JJ.......', '.......JJ..JJJ......', '......JJj...JJ......', '.....OOOO..OOOO.....', '.....oooo..oooo.....']];
+  SPR.abby = { down: ABBY_DOWN.map(r => fromRows(r, PAL_ABBY, '#1b1620')), up: ABBY_UP.map(r => fromRows(r, PAL_ABBY, '#1b1620')), right: ABBY_RIGHT.map(r => fromRows(r, PAL_ABBY, '#1b1620')) };
+  SPR.abby.left = SPR.abby.right.map(mirror);
 
-  const C = CONFIG.cat;
-  const cat = f => sprite(12, 8, p => {
-    p(10, 0, 1, 1, C.body); p(11, 1, 1, 4, C.body);
-    p(3, 3, 8, 3, C.body); p(4, 5, 6, 1, C.belly);
-    p(3, 5, 7, 1, C.belly); p(1, 4, 2, 1, C.belly);
-    p(0, 1, 4, 4, C.body); p(0, 0, 1, 1, C.body); p(3, 0, 1, 1, C.body);
-    p(1, 2, 1, 1, C.eyes); p(0, 3, 1, 1, '#e88a8a'); p(2, 4, 1, 1, C.belly);
-    (f === 0 ? [3, 5, 8, 10] : [4, 6, 7, 9]).forEach(x => { p(x, 6, 1, 1, C.body); p(x, 7, 1, 1, C.belly); });
-  });
-  SPR.cat = { left: [cat(0), cat(1)] }; SPR.cat.right = SPR.cat.left.map(mirror);
+  const PAL_CAT = { K: '#2a2731', k: '#3b3843', W: '#f6f4f0', E: '#d6e04a', p: '#f0a0b0' };
+  const CAT_ROWS = [['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '...W..W...W.....'], ['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '....W..W..W.....']];
+  SPR.cat = { left: CAT_ROWS.map(r => fromRows(r, PAL_CAT, '#120f16')) }; SPR.cat.right = SPR.cat.left.map(mirror);
+
 
   const chicken = f => sprite(9, 9, p => {
     const hy = f === 2 ? 2 : 0;
@@ -349,14 +314,18 @@ function buildSprites() {
 
   SPR.heart = fromRows(['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], { '#': '#ff5f7e' }, '#7a1f33');
   SPR.arrow = fromRows(['#####', '.###.', '..#..'], { '#': '#fff8e0' }, '#3b2414');
-  SPR.bobber = fromRows(['.##.', '####', '#ww#', '.ww.'], { '#': '#e0443a', w: '#ffffff' }, '#2b1d12');
   SPR.sparkle = fromRows(['..#..', '..#..', '##w##', '..#..', '..#..'], { '#': '#fff3a8', w: '#ffffff' }, null);
   SPR.crumb = fromRows(['##'], { '#': '#e8c07a' }, null);
-  SPR.fish = {};
-  SPR.makeFish = (col) => fromRows([
-    '...####.....', '.########.##', '#o#########.', '.########.##', '...####.....'
-  ], { '#': col, o: '#2b1d12' });
-  SPR.boot = fromRows(['..####..', '..####..', '..####..', '..#####.', '########', '########'], { '#': '#6b4a33' });
+  SPR.note = fromRows(['..##', '..#.', '..#.', '###.', '###.'], { '#': '#fff3c0' }, '#5a3a2a');
+  SPR.noteSmall = fromRows(['.#', '.#', '##'], { '#': '#fff6d8' }, null);
+  SPR.logSeat = sprite(16, 7, p => {
+    p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
+    p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
+  });
+  SPR.fireRing = sprite(20, 10, p => {
+    p(3, 4, 4, 3, '#7a4a2a'); p(13, 4, 4, 3, '#7a4a2a'); p(6, 2, 8, 3, '#8a5a32'); p(5, 5, 10, 2, '#5e3820');
+    for (const [x, y] of [[0, 5], [3, 7], [7, 8], [11, 8], [15, 7], [18, 5], [16, 3], [2, 3]]) { p(x, y, 3, 2, '#8d8f96'); p(x, y, 2, 1, '#b8bac0'); }
+  });
 
   // Trees
   SPR.treeRound = (fruit) => sprite(30, 40, p => {
@@ -510,25 +479,14 @@ function buildSprites() {
     '...kkkk.kkkk...',
     '..kkkkk.kkkkk..',
   ], { h: '#9a6a34', b: '#3b2414', s: '#c98d62', e: '#2b1d12', E: '#2b1d12', H: '#1f1a18', w: '#1f1a18', W: '#1f1a18', r: '#a86c48', m: '#2b211d', p: '#b8786a', o: '#9a603e', c: '#a8704a', d: '#dcaa82', k: '#6b4426' });
-  const M = CONFIG.me;
-  const meSpr = (wave, flowers) => sprite(16, 22, p => {
-    p(3, 12, 10, 6, M.suit); p(5, 13, 1, 4, M.suitShade); p(10, 13, 1, 4, M.suitShade);
-    p(6, 12, 4, 3, M.shirt); p(7, 12, 2, 1, M.tieShade); p(7, 13, 2, 5, M.tie);
-    p(2, 12, 1, 6, M.suit); p(2, 18, 1, 1, M.skin);
-    if (wave) { p(13, 8, 1, 4, M.suit); p(13, 7, 1, 1, M.skin); } else { p(13, 12, 1, 6, M.suit); p(13, 18, 1, 1, M.skin); }
-    p(4, 18, 3, 3, M.suitShade); p(9, 18, 3, 3, M.suitShade); p(4, 21, 3, 1, M.shoes); p(9, 21, 3, 1, M.shoes);
-    p(4, 3, 8, 8, M.skin); p(4, 7, 1, 1, M.skinShade);
-    p(4, 1, 8, 3, M.hair); p(5, 0, 1, 1, M.hair); p(7, 0, 2, 1, M.hair); p(10, 0, 1, 1, M.hair); p(11, 0, 1, 2, M.hair);
-    p(4, 4, 1, 2, M.hair); p(11, 4, 1, 2, M.hair);
-    p(5, 5, 2, 1, M.hair); p(9, 5, 2, 1, M.hair);
-    p(6, 6, 1, 1, M.eyes); p(9, 6, 1, 1, M.eyes); p(7, 7, 2, 1, M.skinShade);
-    p(4, 7, 1, 4, M.beard); p(11, 7, 1, 4, M.beard); p(6, 8, 4, 1, M.beard); p(5, 9, 6, 2, M.beard); p(5, 11, 6, 1, M.beard);
-    p(7, 9, 2, 1, M.lips);
-    if (flowers) {
-      p(7, 14, 2, 3, '#3f9444'); p(6, 16, 4, 1, '#f7e6bf');
-      p(5, 12, 2, 2, '#ff6f96'); p(7, 11, 2, 2, '#ffd34a'); p(9, 12, 2, 2, '#b48cff'); p(7, 13, 2, 1, '#ffffff'); p(6, 11, 1, 1, '#ff9a4a');
-    }
-  });
+  const PAL_HIM = {
+  H: '#241f1c', L: '#3d3530', D: '#2e2620', d: '#40352d',
+  S: '#c99a72', s: '#a97c58', b: '#1f1915', P: '#1e1714', W: '#ffffff',
+  R: '#8a4b3e',
+  C: '#7d8590', c: '#5f6670', w: '#f2f2ee', T: '#7a4a2a', t: '#5e3820',
+  F: '#3a2a22', f: '#2a1e18', g: '#3f9444', p: '#ff6f96', y: '#ffd34a', v: '#b48cff', K: '#f7e6bf' };
+  const HIM = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwTTwCCCCC...', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'], HIM_WAVE = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwTTwCCCCC.C.', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'];
+  const meSpr = (wave, flowers) => fromRows(flowers ? (wave ? ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwyypCCCCC.C.', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'] : ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwyypCCCCC...', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....']) : (wave ? HIM_WAVE : HIM), PAL_HIM, '#1b1620');
   SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
   SPR.windowIn = night => sprite(16, 14, p => {
@@ -623,7 +581,8 @@ function buildFarm() {
     g.fillStyle = '#5ea83e'; g.fillRect(x, y, 1, 3); g.fillRect(x - 2, y + 1, 1, 2); g.fillRect(x + 2, y + 1, 1, 2);
   }
   // wildflower patch where a garden might be
-  for (let k = 0; k < 26; k++) g.drawImage(SPR.flowers[k % SPR.flowers.length], 11 * TS + Math.floor(rnd() * 58), 3 * TS + 6 + Math.floor(rnd() * 50));
+  m.decor = [];
+  for (let k = 0; k < 26; k++) { const x = 11 * TS + Math.floor(rnd() * 58), y = 3 * TS + 6 + Math.floor(rnd() * 50); g.drawImage(SPR.flowers[k % SPR.flowers.length], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 }); }
   // flowers
   for (let k = 0; k < 110; k++) {
     const tx = 1 + Math.floor(rnd() * (W - 2)), ty = 2 + Math.floor(rnd() * (H - 3));
@@ -632,7 +591,7 @@ function buildFarm() {
     const x = tx * TS + Math.floor(rnd() * 11), y = ty * TS + Math.floor(rnd() * 11);
     if (m.pondD(x, y) < 1.35) continue;
     if (tx >= 24 && tx <= 28 && ty >= 19 && ty <= 22) continue;
-    g.drawImage(SPR.flowers[Math.floor(rnd() * SPR.flowers.length)], x, y);
+    g.drawImage(SPR.flowers[Math.floor(rnd() * SPR.flowers.length)], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 });
   }
   // lily pads
   [[330, 100], [400, 140], [352, 150], [420, 96]].forEach(([x, y]) => { g.fillStyle = '#3f9a4a'; g.fillRect(x, y, 6, 4); g.fillRect(x + 1, y - 1, 4, 6); g.fillStyle = '#4b9ad6'; g.fillRect(x + 3, y + 1, 3, 1); });
@@ -726,6 +685,25 @@ function buildFarm() {
   m.swing = { x: swX, y: swY };
   O({ x: swX - 10, y: swY - 30, base: swY + 2, draw: drawSwing, ix: swX, iy: swY - 2, ir: 12, mx: swX, my: swY - 32, label: 'Swing', onInteract: startSwing });
 
+  // wind chimes by the house
+  const chX = 174, chY = 132;
+  m.chime = { x: chX, y: chY };
+  bakeShadow(g, chX, chY, 5, 2);
+  O({ x: chX - 14, y: chY - 34, base: chY, draw: drawChime, solid: { x: chX - 2, y: chY - 3, w: 4, h: 3 },
+      ix: chX - 6, iy: chY - 14, ir: 14, mx: chX - 7, my: chY - 40, label: 'Chimes', onInteract: ringChime });
+
+  // campfire with log seats
+  const cfx = 236, cfy = 96;
+  m.campfire = { x: cfx, y: cfy };
+  g.fillStyle = 'rgba(110,78,48,0.55)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 20, 9, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(90,62,38,0.5)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 13, 6, 0, 0, Math.PI * 2); g.fill();
+  O({ x: cfx - 10, y: cfy - 20, base: cfy, draw: drawCampfire, solid: { x: cfx - 8, y: cfy - 5, w: 16, h: 6 },
+      ix: cfx, iy: cfy - 3, ir: 14, mx: cfx, my: cfy - 26, label: 'Campfire', onInteract: campfireInteract });
+  for (const [lx, ly] of [[cfx - 26, cfy + 2], [cfx + 26, cfy + 2], [cfx, cfy + 20]]) {
+    bakeShadow(g, lx, ly, 8, 2);
+    O({ spr: SPR.logSeat, x: lx - 8, y: ly - 7, base: ly, solid: { x: lx - 7, y: ly - 4, w: 14, h: 4 } });
+  }
+
   // flowers to pick
   {
     const R = mulberry32(909), spots = [];
@@ -735,7 +713,7 @@ function buildFarm() {
       if (isPath(tx, ty) || m.solid[ty * W + tx] || isPen(tx, ty) || m.pondD(x, y) < 1.5) continue;
       if (tx >= 3 && tx <= 11 && ty >= 2 && ty <= 10) continue;
       if (tx >= 23 && tx <= 29 && ty >= 18 && ty <= 23) continue;
-      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - swX, y - swY) < 30) continue;
+      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - 236, y - 100) < 44 || Math.hypot(x - swX, y - swY) < 30) continue;
       if (spots.some(([a, b]) => Math.hypot(a - x, b - y) < 40)) continue;
       spots.push([x, y]);
     }
@@ -750,14 +728,14 @@ function buildFarm() {
   const meX = 452, meY = 74;
   m.me = { x: meX, y: meY };
   bakeShadow(g, meX, meY - 1, 6, 2);
-  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 8, y: meY - 22, base: meY,
-      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 4, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
+  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 9, y: meY - 29, base: meY,
+      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 8, ir: 16, mx: meX, my: meY - 38, label: 'Talk',
       onInteract: async () => {
-        hearts(meX, meY - 24, 4);
+        hearts(meX, meY - 32, 4);
         if (!save.foundMe) { save.foundMe = true; persist(); await say(CONFIG.me.firstLines); if (!save.bouquet) return; }
         if (save.bouquet > 0) {
           const n = save.bouquet; save.bouquet = 0; save.gaveFlowers = (save.gaveFlowers || 0) + n; persist(); updateHud();
-          hearts(meX, meY - 24, 8);
+          hearts(meX, meY - 32, 8);
           return say([`You give him a bouquet of ${n} flower${n > 1 ? 's' : ''}.`, ...CONFIG.me.flowerLines]);
         }
         const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
@@ -854,7 +832,7 @@ function buildHouse() {
    Save
    ===================================================================== */
 const SAVE_KEY = 'abby-farm-v1';
-let save = { found: {}, finalRead: false, fish: 0, seenIntro: false, wishes: {} };
+let save = { found: {}, finalRead: false, seenIntro: false, wishes: {} };
 try {
   if (/[?&]reset/.test(location.search)) localStorage.removeItem(SAVE_KEY);
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -1005,6 +983,7 @@ function openSky() {
       c.fillStyle = grd; c.fillRect(0, 0, W, H);
       for (const s of bg) { c.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph)); c.fillStyle = '#fff'; c.fillRect(Math.round(s.x * W), Math.round(s.y * H), s.s, s.s); }
       c.globalAlpha = 1;
+      { const cl = 3; drawMoon(c, W * 0.88, H * 0.29, 7, cl, moonPhase()); }
       // name
       const cell = Math.min((W * 0.84) / cols, (H * 0.26) / 5), ox = (W - (cols - 1) * cell) / 2, oy = H * 0.13;
       const P = pt => [ox + (pt.gx + pt.jx) * cell, oy + (pt.gy + pt.jy) * cell];
@@ -1070,12 +1049,12 @@ const canvas = $('game'), ctx = canvas.getContext('2d');
 const lightCanvas = makeCanvas(10, 10), lctx = lightCanvas.getContext('2d');
 const view = { z: 3, w: 100, h: 100 };
 const game = {
-  started: false, busy: false, transition: false, t: 0.03, dark: 0, time: 0,
+  started: false, busy: false, transition: false, t: 0.03, tOff: 0, dark: 0, time: 0,
   map: null, maps: {}, target: null,
   player: { x: 7.5 * TS, y: 10 * TS, dir: 'down', moving: false, anim: 0 },
   cat: { x: 6 * TS, y: 10 * TS, dir: 'right', moving: false, anim: 0, map: 'farm', petT: 0 },
   chickens: [], ducks: [], particles: [], floats: [], crumbs: [], fireflies: [], guides: [],
-  fishing: null, holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
+  holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
 };
 window.game = game; window.view = view; // handy for testing
 
@@ -1086,6 +1065,63 @@ function darknessAt(t) {
   return 1 - (t - 0.92) / 0.08;
 }
 const isNight = () => game.dark > 0.5;
+
+// Soft bells (Web Audio). Everything is a gentle pentatonic note so nothing clashes.
+const Sound = {
+  ac: null, out: null,
+  init() {
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = this.ac = new AC(), comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+      this.out = ac.createGain(); this.out.gain.value = 0.9; this.out.connect(comp);
+      const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+      d.delayTime.value = 0.26; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 2000;
+      this.out.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(comp);
+    } catch (e) { this.ac = null; }
+  },
+  bell(freq, vol = 0.12, when = 0, soft = false) {
+    if (!this.ac || save.sound === false || this.ac.state !== 'running') return;
+    const ac = this.ac, t = ac.currentTime + when, g = ac.createGain(), len = soft ? 1.2 : 2.4;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(this.out);
+    for (const [mul, a] of soft ? [[1, 1], [2, 0.12]] : [[1, 1], [2.76, 0.16], [5.4, 0.05]]) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = freq * mul; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.05);
+    }
+  },
+};
+const PENTA = [0, 2, 4, 7, 9];
+function noteFreq(i) { const o = Math.floor(i / 5), n = PENTA[((i % 5) + 5) % 5]; return 392 * Math.pow(2, (o * 12 + n) / 12); }
+
+// Real-time sky: the farm's day follows the real clock on her phone.
+// Sunrise and sunset shift with the seasons (northern hemisphere).
+function dayOfYear(d) { return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; }
+function realT(d = new Date()) {
+  const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  const sw = Math.cos(2 * Math.PI * (dayOfYear(d) - 172) / 365);
+  const rise = 6.25 - 1.25 * sw, set = 18 + 1.5 * sw;
+  const U = [[rise - 0.75, 0.92], [rise + 0.5, 1.0], [set - 1, 1.55], [set + 0.75, 1.65], [rise - 0.75 + 24, 1.92]];
+  let hh = h; if (hh < U[0][0]) hh += 24;
+  for (let i = 0; i < U.length - 1; i++) if (hh <= U[i + 1][0]) return lerp(U[i][1], U[i + 1][1], (hh - U[i][0]) / (U[i + 1][0] - U[i][0])) % 1;
+  return 0.8;
+}
+// Moon phase: 0 = new, 0.5 = full.
+function moonPhase(d = new Date()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); return ((((d - ref) / 864e5) % syn) + syn) % syn / syn; }
+function moonName(p = moonPhase()) {
+  return p < 0.03 || p > 0.97 ? 'A new moon, hiding' : p < 0.22 ? 'A little crescent moon' : p < 0.28 ? 'A half moon' : p < 0.47 ? 'An almost-full moon'
+    : p < 0.53 ? 'A big full moon' : p < 0.72 ? 'An almost-full moon' : p < 0.78 ? 'A half moon' : 'A little crescent moon';
+}
+// draw a moon with the real phase, as pixel cells of size `cell`
+function drawMoon(c, cx, cy, r, cell, p, alpha = 1) {
+  const k = Math.cos(2 * Math.PI * p);
+  for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) {
+    const nx = (x + 0.5) / r, ny = (y + 0.5) / r; if (nx * nx + ny * ny > 1) continue;
+    const w = Math.sqrt(1 - ny * ny), lit = p < 0.5 ? nx > w * k : nx < -w * k;
+    c.fillStyle = lit ? `rgba(246,242,214,${alpha})` : `rgba(70,78,120,${alpha * 0.35})`;
+    c.fillRect(Math.round(cx + x * cell), Math.round(cy + y * cell), cell, cell);
+  }
+}
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
@@ -1133,7 +1169,7 @@ async function findNote(key) {
   const n = CONFIG.notes[key];
   await showLetter(n.title, n.text);
   save.found[key] = true; persist(); updateHud();
-  hearts(game.player.x, game.player.y - 20, 4);
+  hearts(game.player.x, game.player.y - 30, 4);
   const c = foundCount();
   if (c < NOTE_KEYS.length) {
     await say('You found a note!');
@@ -1155,10 +1191,10 @@ async function blanketInteract() {
     await say(['You sit down on the blanket. The fireflies dance around you...', 'Wait. There\'s one more letter tucked under the basket!']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
-    hearts(game.player.x, game.player.y - 20, 6);
+    hearts(game.player.x, game.player.y - 30, 6);
     await say('Look up. The stars have something to show you too.');
   } else {
-    await say('You lie back on the blanket and look up at the sky...');
+    await say(['You lie back on the blanket and look up at the sky...', `${moonName()} tonight.`]);
   }
   await openSky();
 }
@@ -1166,7 +1202,7 @@ async function blanketInteract() {
 function pickFlower(i, x, y) {
   game.picked.add(i);
   save.bouquet = (save.bouquet || 0) + 1; persist(); updateHud();
-  floatText(x, y - 14, '+1 flower');
+  floatText(x, y - 14, '+1 flower'); Sound.bell(noteFreq(5 + (i % 4)), 0.09);
   if (!save.pickedOnce) { save.pickedOnce = true; persist(); return say(['You picked a flower.', 'Maybe someone around here would love a bouquet...']); }
 }
 async function jarInteract() {
@@ -1182,11 +1218,11 @@ async function jarInteract() {
 function tryCatch(ff) {
   const P = game.player;
   if (!game.fireflies.includes(ff)) return;
-  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 24, 'It got away!'); return; }
+  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 36, 'It got away!'); return; }
   game.fireflies.splice(game.fireflies.indexOf(ff), 1);
   for (let k = 0; k < 6; k++) game.particles.push({ type: 'spark', x: ff.x, y: ff.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5 });
   save.jar = (save.jar || 0) + 1; persist();
-  floatText(P.x, P.y - 24, 'Caught one!');
+  floatText(P.x, P.y - 36, 'Caught one!');
   if (!save.caughtOnce) { save.caughtOnce = true; persist(); game.busy = true; say(['You caught a firefly!', 'It\'s glowing in a jar in your house now.']).then(() => game.busy = false); }
 }
 function startSwing() {
@@ -1203,14 +1239,76 @@ function drawSwing() {
   const off = Math.sin(t * 2.4) * (sw ? 4 : 0.5), seatY = Math.round(s.y + off), top = s.y - 30;
   ctx.fillStyle = 'rgba(30,40,20,0.22)'; ctx.fillRect(s.x - 7, s.y + 3, 14, 2);
   ctx.fillStyle = '#7a5a3a'; ctx.fillRect(s.x - 7, top, 1, seatY - top); ctx.fillRect(s.x + 6, top, 1, seatY - top);
-  if (sw) blit(SPR.abby.down[0], s.x - 8, seatY - 15);
+  if (sw) blit(SPR.abby.down[0], s.x - 9, seatY - 23);
   ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
   ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
+}
+function drawChime() {
+  const c = game.map.chime, sw = game.chimeSway || 0, t = game.time;
+  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 1, c.y - 30, 3, 30); ctx.fillStyle = '#8a5a32'; ctx.fillRect(c.x - 1, c.y - 30, 1, 30);
+  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 14, c.y - 30, 14, 2);
+  const hx = c.x - 7, hy = c.y - 28;
+  ctx.fillStyle = '#c99a5a'; ctx.fillRect(hx - 5, hy + 3, 11, 2);
+  ctx.fillStyle = 'rgba(60,40,30,0.8)'; ctx.fillRect(hx, hy, 1, 3);
+  [[-4, 8], [-1, 11], [2, 9], [5, 6]].forEach(([dx, len], i) => {
+    const off = Math.round(Math.sin(t * (5 + i) + i * 2) * sw * 2 + Math.sin(t * 1.3 + i) * 0.4);
+    ctx.fillStyle = 'rgba(60,40,30,0.7)'; ctx.fillRect(hx + dx, hy + 5, 1, 2);
+    ctx.fillStyle = '#b7c3cf'; ctx.fillRect(hx + dx + off, hy + 7, 2, len);
+    ctx.fillStyle = '#e6eef5'; ctx.fillRect(hx + dx + off, hy + 7, 1, len);
+  });
+  const so = Math.round(Math.sin(t * 3) * sw * 2);
+  ctx.fillStyle = '#f2b8c6'; ctx.fillRect(hx - 1 + so, hy + 19, 3, 3);
+}
+function ringChime(quiet) {
+  const c = game.map.chime; if (!c) return;
+  game.chimeSway = 1;
+  const n = quiet ? 3 : 5, start = Math.floor(Math.random() * 3) + 3;
+  for (let i = 0; i < n; i++) Sound.bell(noteFreq(start + Math.floor(Math.random() * 6)), quiet ? 0.05 : 0.11, i * (0.13 + Math.random() * 0.12));
+  if (!quiet) for (let i = 0; i < 3; i++) game.particles.push({ type: 'note', x: c.x - 7 + (Math.random() - 0.5) * 10, y: c.y - 30, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 6, life: 1.4 + i * 0.2, max: 1.6 });
+}
+function drawCampfire() {
+  const c = game.map.campfire, t = game.time;
+  blit(SPR.fireRing, c.x - 10, c.y - 9);
+  const cols = ['#e8502a', '#ff8a2a', '#ffc94a', '#fff3b0'];
+  for (let i = 0; i < 4; i++) {
+    const w = 11 - i * 2.6, h = 15 - i * 3 + Math.sin(t * (8 + i * 3) + i) * 1.5;
+    ctx.fillStyle = cols[i];
+    for (let r = 0; r < h; r++) {
+      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k) * (k < 0.15 ? 0.8 + k : 1)));
+      const sway = Math.sin(t * 6 + i + r * 0.35) * k * 2.2;
+      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - 5 - r), rw, 1);
+    }
+  }
+}
+const TOASTS = [
+  ['Perfectly golden!', 'You eat it in one gooey bite.'],
+  ['Perfectly golden!', 'Crispy outside, melty inside. Exactly right.'],
+  ['A little crispy on one side.', 'Still delicious.'],
+  ['Oops, it caught fire!', 'You blow it out. Extra smoky, still tasty.'],
+];
+async function campfireInteract() {
+  const night = game.dark > 0.5;
+  const i = await choose(night ? 'The fire crackles under the stars.' : 'The fire crackles softly.', ['Toast a marshmallow', 'Sit and warm up', 'Never mind']);
+  const c = game.map.campfire, P = game.player;
+  if (i === 0) {
+    const dx = c.x - P.x, dy = (c.y - 6) - (P.y - 10);
+    if (Math.abs(dx) > Math.abs(dy)) P.dir = dx < 0 ? 'left' : 'right'; else P.dir = dy < 0 ? 'up' : 'down';
+    game.busy = true; game.toast = { t: 0, r: Math.random() };
+    await new Promise(r => setTimeout(r, 2600));
+    const res = TOASTS[game.toast.r < 0.12 ? 3 : game.toast.r < 0.3 ? 2 : game.toast.r < 0.65 ? 1 : 0];
+    game.toast = null; hearts(P.x, P.y - 32, 3);
+    save.toasted = (save.toasted || 0) + 1; persist();
+    await say(res); game.busy = false;
+  } else if (i === 1) {
+    hearts(P.x, P.y - 32, 2);
+    await say(night ? ['You sit on a log and hold your hands out to the fire.', 'The sparks drift up and join the stars.'] : ['You sit on a log and hold your hands out to the fire.', 'Warm and toasty.']);
+  }
 }
 function newDay() {
   save.day = (save.day || 0) + 1;
   const r = Math.random();
-  save.weather = r < 0.55 ? 'clear' : r < 0.8 ? 'rain' : 'snow';
+  const mo = new Date().getMonth(), cold = mo >= 10 || mo <= 2;
+  save.weather = r < 0.55 ? 'clear' : r < (cold ? 0.72 : 1) ? 'rain' : 'snow';
   persist();
   game.picked.clear();
   const m = game.maps.farm;
@@ -1223,7 +1321,7 @@ async function skipTime() {
   game.busy = true;
   const night = isNight();
   await new Promise(r => { $('fade').style.transition = 'opacity .6s'; $('fade').style.opacity = 1; setTimeout(r, 700); });
-  game.t = night ? 0.02 : 0.68; game.dark = darknessAt(game.t);
+  const target = night ? 0.02 : 0.68; game.tOff = target - realT(); game.t = target; game.dark = darknessAt(game.t);
   if (night) newDay();
   await new Promise(r => setTimeout(r, 400));
   $('fade').style.opacity = 0;
@@ -1241,11 +1339,7 @@ function petChicken(ch) {
   ch.wait = 1.5; ch.peck = 0; hearts(ch.x, ch.y - 8, 2); floatText(ch.x, ch.y - 14, ch.name);
 }
 
-async function pondInteract() {
-  const i = await choose('The pond is sparkling in the light.', ['Go fishing', 'Feed the ducks', 'Never mind']);
-  if (i === 0) startFishing();
-  else if (i === 1) feedDucks();
-}
+function pondInteract() { feedDucks(); }
 
 function waterPointAhead() {
   const P = game.player, [dx, dy] = DIRV[P.dir], m = game.map;
@@ -1268,42 +1362,7 @@ function feedDucks() {
     if (!game.map.water(tx, ty)) { tx = pt[0]; ty = pt[1]; }
     game.crumbs.push({ sx: game.player.x, sy: game.player.y - 12, x: tx, y: ty, t: -i * 0.06, landed: false });
   }
-  floatText(game.player.x, game.player.y - 24, 'Here, ducks!');
-}
-
-const FISH = [
-  { name: 'Sunny Perch', color: '#f2b84b', text: 'Warm and golden, like a lazy afternoon.' },
-  { name: 'Pebble Minnow', color: '#9aa7b0', text: 'Tiny, but very proud of itself.' },
-  { name: 'Rosy Carp', color: '#f08a9a', text: 'It looks like it\'s blushing.' },
-  { name: 'Bubble Guppy', color: '#7fd3e6', text: 'It keeps blowing little bubbles at you.' },
-  { name: 'Mossy Bass', color: '#6b9a4a', text: 'Calm, strong, and a little bit fuzzy.' },
-  { name: 'Starlight Koi', color: '#e8e4ff', night: true, text: 'It shimmers like the night sky. A rare catch!' },
-];
-function startFishing() {
-  const pt = waterPointAhead(); if (!pt) return;
-  game.fishing = { phase: 'cast', t: 0, bx: pt[0], by: pt[1], sx: game.player.x, sy: game.player.y - 14, wait: 1.6 + Math.random() * 3 };
-  if (!save.fishedOnce) floatText(game.player.x, game.player.y - 26, 'Wait for the !');
-}
-async function fishAction() {
-  const f = game.fishing; if (!f || f.done) return;
-  f.done = true;
-  if (f.phase === 'bite') {
-    game.fishing = null; save.fishedOnce = true;
-    let fish;
-    if (Math.random() < 0.08) fish = { name: 'Old Boot', boot: true, text: 'Well... it\'s something!' };
-    else {
-      const pool = FISH.filter(x => !x.night || isNight());
-      fish = isNight() && Math.random() < 0.3 ? FISH[5] : pool[Math.floor(Math.random() * pool.length)];
-    }
-    if (!fish.boot) { save.fish = (save.fish || 0) + 1; persist(); }
-    game.holding = fish.boot ? SPR.boot : (SPR.fish[fish.name] ||= SPR.makeFish(fish.color));
-    game.particles.push({ type: 'splash', x: f.bx, y: f.by, life: 0.5, max: 0.5 });
-    await say([`You caught ${fish.boot ? 'an' : 'a'} ${fish.name}!`, fish.text + (fish.boot ? '' : ' You let it swim back home.')]);
-    game.holding = null;
-  } else {
-    game.fishing = null;
-    await say('You reeled in too early. Wait for the "!" next time.');
-  }
+  floatText(game.player.x, game.player.y - 36, 'Here, ducks!');
 }
 
 function findTarget() {
@@ -1315,7 +1374,7 @@ function findTarget() {
   const c = game.cat;
   if (c.map === m.name) consider({ label: 'Pet', mx: c.x, my: c.y - 16, onInteract: petCat }, c.x, c.y - 3, 13);
   if (m.outdoor) for (const ch of game.chickens) consider({ label: 'Pet', mx: ch.x, my: ch.y - 16, onInteract: () => petChicken(ch) }, ch.x, ch.y - 3, 12);
-  if (!best && m.water && (m.water(fx, fy) || m.water(fx + dx * 8, fy + dy * 8))) best = { label: 'Pond', mx: fx + dx * 6, my: fy + dy * 6 - 12, onInteract: pondInteract };
+  if (!best && m.water && (m.water(fx, fy) || m.water(fx + dx * 8, fy + dy * 8))) best = { label: 'Feed the ducks', mx: fx + dx * 6, my: fy + dy * 6 - 12, onInteract: pondInteract };
   return best;
 }
 
@@ -1328,7 +1387,6 @@ async function interact() {
 function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
-  if (game.fishing) { fishAction(); return; }
   if (game.swing) { stopSwing(); return; }
   if (game.transition) return;
   interact();
@@ -1482,8 +1540,7 @@ function inputVec() {
     e.preventDefault();
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
-    if (game.fishing) { fishAction(); return; }
-    if (game.swing) { stopSwing(); return; }
+      if (game.swing) { stopSwing(); return; }
     if (game.busy || game.transition) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
@@ -1500,6 +1557,8 @@ function inputVec() {
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
 })();
 $('hud-time').addEventListener('click', skipTime);
+$('hud-sound').addEventListener('click', e => { e.stopPropagation(); save.sound = save.sound === false; persist(); Sound.init(); updateHud(); if (save.sound !== false) Sound.bell(noteFreq(4), 0.1); });
+addEventListener('pointerdown', () => { if (Sound.ac && Sound.ac.state !== 'running') Sound.ac.resume(); }, { passive: true });
 $('dialog').addEventListener('click', () => { if (ui.active && !ui.active.choice) ui.active.advance(); });
 
 /* =====================================================================
@@ -1507,11 +1566,12 @@ $('dialog').addEventListener('click', () => { if (ui.active && !ui.active.choice
    ===================================================================== */
 function update(dt) {
   game.time += dt;
-  if (!ui.active && !game.busy && game.started) { const pt = game.t; game.t = (game.t + dt / CYCLE) % 1; if (game.t < pt) newDay(); }
+  game.t = (((realT() + game.tOff) % 1) + 1) % 1;
+  { const today = new Date().toDateString(); if (game.started && save.date !== today) { save.date = today; newDay(); } }
   // swing
   if (game.swing) {
     const sw = game.swing; sw.t += dt;
-    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 28, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
+    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 38, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
     if (inputVec()[0] || inputVec()[1]) stopSwing();
   }
   // weather particles
@@ -1536,7 +1596,7 @@ function update(dt) {
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) {
+  if (game.started && !ui.active && !game.busy && !game.transition && !game.swing) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1608,6 +1668,28 @@ function update(dt) {
         if (Math.abs(dx) > 1) du.dir = dx < 0 ? 'left' : 'right';
       }
     }
+    // chimes: sway settles, and a breeze rings them now and then
+    game.chimeSway = Math.max(0, (game.chimeSway || 0) - dt * 0.5);
+    game.breezeT = (game.breezeT ?? 12) - dt;
+    if (game.breezeT <= 0) { game.breezeT = 20 + Math.random() * 25; if (m.chime && Math.hypot(P.x - m.chime.x, P.y - m.chime.y) < 160) ringChime(true); }
+    // flowers chime softly as she walks through them
+    if (m.decor && P.moving) {
+      game.noteGap = (game.noteGap || 0) - dt;
+      for (const f of m.decor) {
+        if (game.noteGap > 0) break;
+        if (game.time - f.t > 3 && Math.abs(f.x - P.x) < 6 && Math.abs(f.y - P.y) < 5) {
+          f.t = game.time; game.noteGap = 0.12;
+          Sound.bell(noteFreq(2 + Math.floor(f.x / 60) % 8), 0.045, 0, true);
+          game.particles.push({ type: 'note', x: f.x, y: f.y - 6, vx: (Math.random() - 0.5) * 6, vy: -10, life: 0.9, max: 0.9, small: true });
+        }
+      }
+    }
+    // campfire embers
+    if (m.campfire) {
+      game.emberT = (game.emberT || 0) - dt;
+      if (game.emberT <= 0) { game.emberT = 0.18 + Math.random() * 0.3; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 12, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 10, life: 1 + Math.random() * 0.8, max: 1.8 }); }
+    }
+    if (game.toast) game.toast.t += dt;
     // chimney smoke
     game.smokeT -= dt;
     if (game.smokeT <= 0) { game.smokeT = 0.7; game.particles.push({ type: 'smoke', x: m.chimney[0] + (Math.random() - 0.5) * 3, y: m.chimney[1], vx: 3 + Math.random() * 3, vy: -8, life: 2.6, max: 2.6 }); }
@@ -1631,15 +1713,6 @@ function update(dt) {
     } else game.guides.forEach(g => { g.x = P.x; g.y = P.y - 14; });
   }
 
-  // fishing
-  const f = game.fishing;
-  if (f) {
-    f.t += dt;
-    if (f.phase === 'cast' && f.t > 0.45) { f.phase = 'wait'; f.t = 0; game.particles.push({ type: 'ripple', x: f.bx, y: f.by, life: 0.6, max: 0.6 }); }
-    else if (f.phase === 'wait' && f.t > f.wait) { f.phase = 'bite'; f.t = 0; game.particles.push({ type: 'splash', x: f.bx, y: f.by, life: 0.4, max: 0.4 }); }
-    else if (f.phase === 'bite' && f.t > 0.95 && !f.done) { f.done = true; game.fishing = null; game.busy = true; say('Aww, it got away! Try again.').then(() => game.busy = false); }
-  }
-
   // particles
   for (const p of game.particles) { p.life -= dt; if (p.vy) p.y += p.vy * dt; if (p.vx) p.x += p.vx * dt; }
   game.particles = game.particles.filter(p => p.life > 0);
@@ -1647,7 +1720,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.transition && !game.swing) ? findTarget() : null;
   updateHint();
 }
 
@@ -1682,6 +1755,12 @@ function render() {
       ctx.fillStyle = `rgba(220,245,255,${(a - 0.4) * 1.2})`;
       ctx.fillRect(Math.round(s.x + Math.sin(T * 0.7 + s.ph) * 3), Math.round(s.y), 4, 1);
     }
+    if (game.dark > 0.3) {
+      const mx = m.pond.cx + 26, my = m.pond.cy - 18;
+      drawMoon(ctx, mx, my, 6, 1, moonPhase(), clamp((game.dark - 0.3) * 1.6, 0, 0.85));
+      ctx.fillStyle = `rgba(246,242,214,${0.35 * game.dark})`;
+      for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(mx - 5 + Math.sin(T * 1.3 + i) * 2), my + 8 + i * 3, 10 - i * 2, 1);
+    }
   }
   // flat objects
   const inView = o => o.x < camX + view.w + 40 && o.x + 60 > camX && o.base > camY - 10 && o.base - 90 < camY + view.h;
@@ -1710,11 +1789,11 @@ function render() {
   if (!game.swing) list.push({ base: P.y, draw: () => {
     shadow(P.x, P.y, 10);
     const fr = P.moving ? [1, 0, 2, 0][Math.floor(P.anim * 8) % 4] : 0;
-    blit(SPR.abby[P.dir][fr], P.x - 8, P.y - 20);
-    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 30);
+    blit(SPR.abby[P.dir][fr], P.x - 9, P.y - 30);
+    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 40);
   } });
   const c = game.cat;
-  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blit(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x - 6, c.y - 8); } });
+  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blit(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x - 8, c.y - 10); } });
   if (m.outdoor) {
     for (const ch of game.chickens) list.push({ base: ch.y, draw: () => {
       shadow(ch.x, ch.y, 7);
@@ -1730,27 +1809,23 @@ function render() {
   list.sort((a, b) => a.base - b.base);
   for (const e of list) e.draw();
 
-  // fishing line and bobber
-  const f = game.fishing;
-  if (f) {
-    const k = f.phase === 'cast' ? Math.min(1, f.t / 0.45) : 1;
-    const bx = lerp(f.sx, f.bx, k), by = lerp(f.sy, f.by, k) - Math.sin(k * Math.PI) * 18 + (f.phase === 'bite' ? 2 : Math.sin(T * 4) * 0.6);
-    const [dx] = DIRV[P.dir];
-    const hx = P.x + dx * 7 + (dx ? 0 : 5), hy = P.y - 13;
-    ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + dx * 8 + (dx ? 0 : 2), hy - 8); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1 / z * 1.5; ctx.beginPath(); ctx.moveTo(hx + dx * 8 + (dx ? 0 : 2), hy - 8); ctx.lineTo(bx, by - 2); ctx.stroke();
-    blit(SPR.bobber, bx - 2, by - 3);
-    if (f.phase === 'bite') {
-      ctx.fillStyle = '#fff3a8'; ctx.fillRect(Math.round(P.x - 4), Math.round(P.y - 36), 8, 11);
-      ctx.fillStyle = '#3b2414'; ctx.fillRect(Math.round(P.x - 1), Math.round(P.y - 34), 2, 5); ctx.fillRect(Math.round(P.x - 1), Math.round(P.y - 28), 2, 2);
-    }
+  // marshmallow on a stick
+  if (game.toast && m.campfire) {
+    const c = m.campfire, hx = P.x, hy = P.y - 14, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
+    ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+    const k = clamp(game.toast.t / 2.4, 0, 1), burnt = game.toast.r < 0.12 && k > 0.8;
+    const col = burnt ? '#3a2a22' : k < 0.5 ? '#fffaf0' : k < 0.85 ? '#f6dca0' : '#e0a85a';
+    ctx.fillStyle = '#2b1d12'; ctx.fillRect(Math.round(ex - 2), Math.round(ey - 2), 5, 5);
+    ctx.fillStyle = col; ctx.fillRect(Math.round(ex - 1), Math.round(ey - 1), 3, 3);
+    if (burnt) { ctx.fillStyle = '#ff8a2a'; ctx.fillRect(Math.round(ex - 1), Math.round(ey - 4 + Math.sin(game.time * 20)), 2, 2); }
   }
-
   // particles above
   for (const p of game.particles) {
     if (p.type === 'heart') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); blit(SPR.heart, p.x - 3, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'smoke') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,235,235,${0.55 * (1 - k)})`; const r = 2 + k * 4; ctx.fillRect(Math.round(p.x - r / 2), Math.round(p.y - r / 2), Math.round(r), Math.round(r)); }
     else if (p.type === 'spark') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(250,255,170,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.fillStyle = `rgba(220,255,120,${a * 0.35})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
+    else if (p.type === 'note') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1) * (p.small ? 0.7 : 1); blit(p.small ? SPR.noteSmall : SPR.note, p.x - 2, p.y - 3); ctx.globalAlpha = 1; }
+    else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1772,6 +1847,8 @@ function render() {
     if (m.outdoor) {
       for (const [lx, ly] of m.lamps) lights.push([lx, ly, 58, 0.95]);
       for (const [wx, wy] of m.windows) lights.push([wx, wy + 8, 30, 0.8]);
+      if (m.pond) lights.push([m.pond.cx + 26, m.pond.cy - 16, 16, 0.6]);
+      if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 8, 72 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
       if (dark > 0.5) {
         for (const ff of game.fireflies) lights.push([ff.x, ff.y, 12, 0.5 * (0.5 + 0.5 * Math.sin(T * 3 + ff.ph))]);
         if (allFound()) lights.push([m.blanket.x, m.blanket.y - 30, 60, 0.7]);
@@ -1788,6 +1865,11 @@ function render() {
       lctx.fillStyle = gr; lctx.fillRect(sx - r, sy - r, r * 2, r * 2);
     }
     ctx.drawImage(lightCanvas, camX, camY);
+    if (m.campfire && dark > 0.2) {
+      const c = m.campfire, r = 64 + Math.sin(T * 7) * 3, gr = ctx.createRadialGradient(c.x, c.y - 8, 0, c.x, c.y - 8, r);
+      gr.addColorStop(0, `rgba(255,150,60,${0.28 * dark})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = gr; ctx.fillRect(c.x - r, c.y - 8 - r, r * 2, r * 2);
+    }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
     const warm = m.outdoor ? [...m.lamps.map(l => [l[0], l[1], 26]), ...m.windows.map(w => [w[0], w[1] + 4, 16])] : [[m.deskLamp[0], m.deskLamp[1], 30]];
@@ -1878,6 +1960,7 @@ function render() {
    ===================================================================== */
 let hudCache = '';
 function updateHud() {
+  $('hud-sound').textContent = save.sound === false ? '\u266a Off' : '\u266a On';
   const n = foundCount();
   const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
   const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
@@ -1894,7 +1977,6 @@ let hintCache = null;
 function updateHint() {
   const t = game.target;
   let label = t ? (typeof t.label === 'function' ? t.label() : t.label) : '';
-  if (game.fishing) label = game.fishing.phase === 'bite' ? 'Reel in!' : 'Waiting...';
   if (label === hintCache) return; hintCache = label;
   if (isTouch) return;
   $('hint').textContent = label ? `[E] ${label}` : ''; $('hint').classList.toggle('hidden', !label);
@@ -1919,6 +2001,9 @@ function spawnCritters() {
 
 function startGame() {
   if (game.started) return;
+  game.t = realT(); game.dark = darknessAt(game.t);
+  if (save.date !== new Date().toDateString()) { save.date = new Date().toDateString(); newDay(); }
+  Sound.init();
   game.started = true;
   $('title').classList.add('hidden');
   $('hud').classList.remove('hidden');
