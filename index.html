@@ -1543,8 +1543,11 @@ function update(dt) {
   } else if (ui.active || game.transition) game.walk = null;
   P.moving = !!(mx || my);
   if (P.moving) {
-    if (Math.abs(mx) > Math.abs(my) + 0.05) P.dir = mx < 0 ? 'left' : 'right';
-    else if (Math.abs(my) > 0.05) P.dir = my < 0 ? 'up' : 'down';
+    const [cx, cy] = DIRV[P.dir], keep = cx * mx + cy * my;
+    if (keep < 0.4) {
+      if (Math.abs(mx) > Math.abs(my)) P.dir = mx < 0 ? 'left' : 'right';
+      else P.dir = my < 0 ? 'up' : 'down';
+    }
     const sp = 74 * Math.min(1, Math.hypot(mx, my) * 1.2);
     const moved = moveEntity(P, mx * sp * dt, my * sp * dt, 4, 3);
     if (game.walk) { if (moved) game.walk.stuck = 0; else if ((game.walk.stuck += dt) > 0.25) { game.walk.pts.shift(); game.walk.stuck = 0; } }
@@ -1651,7 +1654,7 @@ function update(dt) {
 /* =====================================================================
    Render
    ===================================================================== */
-function blit(spr, x, y) { if (spr) ctx.drawImage(spr, Math.round(x) - 1, Math.round(y) - 1); }
+function blit(spr, x, y) { if (spr) { const z = view.z; ctx.drawImage(spr, Math.round(x * z) / z - 1, Math.round(y * z) / z - 1); } }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(30,40,20,0.25)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 2); ctx.fillRect(Math.round(x - w / 2 + 1), Math.round(y - 2), w - 2, 4); }
 
 function render() {
@@ -1660,8 +1663,12 @@ function render() {
   ctx.fillStyle = '#1d1410'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   const MW = m.w * TS, MH = m.h * TS;
-  const camX = Math.round(MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w));
-  const camY = Math.round(MH < view.h ? (MH - view.h) / 2 : clamp(P.y - 10 - view.h / 2, 0, MH - view.h));
+  const tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
+  const tcy = MH < view.h ? (MH - view.h) / 2 : clamp(P.y - 10 - view.h / 2, 0, MH - view.h);
+  const cam = game.cam;
+  if (!cam || cam.map !== m || Math.hypot(cam.x - tcx, cam.y - tcy) > 120) game.cam = { map: m, x: tcx, y: tcy };
+  else { const k = 1 - Math.exp(-(game.frameDt || 0.016) * 7); cam.x += (tcx - cam.x) * k; cam.y += (tcy - cam.y) * k; }
+  const camX = Math.round(game.cam.x * z) / z, camY = Math.round(game.cam.y * z) / z;
   view.camX = camX; view.camY = camY;
   ctx.setTransform(z, 0, 0, z, -camX * z, -camY * z);
   ctx.drawImage(m.ground, 0, 0);
@@ -1937,7 +1944,7 @@ function init() {
   let last = performance.now();
   const loop = now => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    update(dt); render(); if (game.started) updateHud();
+    game.frameDt = dt; update(dt); render(); if (game.started) updateHud();
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
