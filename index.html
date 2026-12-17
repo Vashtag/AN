@@ -270,72 +270,33 @@ function fromRows(rows, pal, outline) {
    ===================================================================== */
 const SPR = {};
 function buildSprites() {
-  const A = CONFIG.abby;
-  // tank top: bare arms and shoulders
-  const arms = (p, f) => {
-    const la = f === 1 ? -1 : 0, ra = f === 2 ? -1 : 0;
-    p(3, 10, 1, 5 + la, A.skin); p(12, 10, 1, 5 + ra, A.skin);
-  };
-  const torso = p => {
-    p(4, 10, 8, 1, A.skin); p(5, 10, 1, 1, A.shirt); p(10, 10, 1, 1, A.shirt);
-    p(4, 11, 8, 4, A.shirt); p(4, 14, 8, 1, A.shirtShade);
-  };
-  const lowerFront = (p, f) => {
-    p(4, 15, 8, 2, A.skirt); p(4, 16, 8, 1, A.skirtShade);
-    if (f === 1) { p(5, 17, 2, 1, A.skin); p(5, 18, 2, 1, A.shoes); } else { p(5, 17, 2, 2, A.skin); p(5, 19, 2, 1, A.shoes); }
-    if (f === 2) { p(9, 17, 2, 1, A.skin); p(9, 18, 2, 1, A.shoes); } else { p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
-  };
-  const down = f => sprite(16, 20, p => {
-    p(3, 2, 10, 12, A.hairShade);                      // long hair behind, past the shoulders
-    torso(p); arms(p, f);
-    p(4, 3, 8, 7, A.skin);                              // face
-    p(4, 1, 8, 3, A.hair); p(3, 2, 1, 12, A.hair); p(12, 2, 1, 12, A.hair);
-    p(4, 4, 1, 3, A.hair);                              // left side
-    p(7, 3, 5, 1, A.hair); p(8, 4, 4, 1, A.hair);       // side-swept fringe over one eye
-    p(9, 5, 3, 2, A.hair); p(10, 7, 2, 1, A.hair); p(11, 8, 1, 2, A.hair);
-    p(5, 1, 3, 1, A.hairLight); p(9, 4, 2, 1, A.hairLight);
-    p(6, 6, 1, 1, A.eyes); p(6, 7, 1, 1, A.iris);       // blue eye
-    p(5, 8, 1, 1, A.blush); p(8, 8, 1, 1, A.blush);
-    p(7, 7, 1, 1, A.ring);                              // nose ring
-    p(6, 9, 2, 1, A.mouth);                             // red lips
-    p(7, 11, 2, 1, A.necklace);
-    lowerFront(p, f);
-  });
-  const up = f => sprite(16, 20, p => {
-    torso(p); arms(p, f); lowerFront(p, f);
-    p(4, 1, 8, 1, A.hair); p(3, 2, 10, 11, A.hair); p(4, 13, 8, 1, A.hair);
-    p(5, 4, 1, 8, A.hairShade); p(8, 3, 1, 10, A.hairShade); p(10, 5, 1, 7, A.hairShade);
-    p(6, 2, 3, 1, A.hairLight);
-  });
-  const left = f => sprite(16, 20, p => {
-    p(7, 2, 6, 12, A.hairShade);
-    p(5, 10, 6, 5, A.shirt); p(5, 14, 6, 1, A.shirtShade); p(5, 10, 2, 1, A.skin);
-    p(4, 3, 7, 7, A.skin); p(3, 7, 1, 1, A.skin);
-    p(4, 1, 8, 2, A.hair); p(4, 3, 3, 1, A.hair); p(4, 4, 1, 1, A.hair);
-    p(8, 3, 5, 9, A.hair); p(9, 4, 1, 7, A.hairShade); p(11, 4, 1, 8, A.hairShade); p(6, 1, 3, 1, A.hairLight);
-    p(5, 6, 1, 1, A.eyes); p(5, 7, 1, 1, A.iris); p(6, 8, 1, 1, A.blush);
-    p(3, 8, 1, 1, A.ring); p(4, 9, 1, 1, A.mouth);
-    if (f === 0) { p(7, 10, 2, 5, A.skin); }
-    else if (f === 1) { p(6, 10, 2, 3, A.skin); p(5, 13, 2, 1, A.skin); }
-    else { p(8, 10, 2, 3, A.skin); p(9, 13, 2, 1, A.skin); }
-    p(5, 15, 6, 2, A.skirt); p(5, 16, 6, 1, A.skirtShade);
-    if (f === 0) { p(6, 17, 3, 2, A.skin); p(5, 19, 4, 1, A.shoes); }
-    else if (f === 1) { p(5, 17, 2, 2, A.skin); p(4, 19, 3, 1, A.shoes); p(9, 17, 2, 2, A.skin); p(9, 19, 2, 1, A.shoes); }
-    else { p(6, 17, 2, 2, A.skin); p(5, 19, 3, 1, A.shoes); p(8, 17, 2, 1, A.skin); p(8, 18, 2, 1, A.shoes); }
-  });
-  SPR.abby = { down: [0, 1, 2].map(down), up: [0, 1, 2].map(up), left: [0, 1, 2].map(left) };
-  SPR.abby.right = SPR.abby.left.map(mirror);
+  // Characters are drawn as pixel rows (see the letter key in each palette).
+  const PAL_ABBY = {
+  H: '#26232d', h: '#16141b', L: '#4a4558',
+  S: '#f6d2bc', s: '#e3b39b', B: '#f2a3a3',
+  b: '#2a1f22', P: '#1d2a44', I: '#6f9fd8', W: '#ffffff', M: '#7a4a3a',
+  R: '#c2304a', r: '#9a2238', N: '#dfe6ef',
+  G: '#e2b84a', X: '#c98a3a',
+  T: '#2b2832', t: '#3f3b48',
+  J: '#8fb0d9', j: '#6d8fbf',
+  O: '#f4f1ea', o: '#c9c3b8',
+};
+  const ABBY_DOWN = [['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.JJJJ......', '.....OOOO.OOOO......', '.....oooo.oooo......'],
+    ['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....OOOO.JJJJ......', '.....oooo.OOOO......', '..........oooo......'],
+    ['.......HHHHHH.......', '.....HHHHHHLLHH.....', '....HHHHHHHHHLLH....', '...HHHHHHHHHHHHHH...', '...HHHHSSHHHHHHHHH..', '..HHHSSSSSHHHHHHHH..', '..HHSSSSSSSSHhHHHH..', '..HHSbbSSSbbhHHHHH..', '..HHSPPSSSPPShHHHH..', '..HHSIWSSSIWhHHHHH..', '..HHBBSSSSBBhHHHHH..', '..HHSSSNsSSShHHHHH..', '..HHHSSSSSSShHHHHH..', '..HHHSSRRRSShHHHHH..', '..HHHHSSSSShHHHHHH..', '..HHHHHSSSHHHHHHHH..', '..HHHSSSSSSSSHHHHH..', '..HHSSSGSSSGSSHHHH..', '..HXSSSSGGGSSSSHHH..', '..SSSTSSSSSSTSSHHH..', '..SS.TTTTTTTTT.SHH..', '..SS.TTTTTTTTT.SS...', '..SS.TTtTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.OOOO......', '.....OOOO.oooo......', '.....oooo...........']];
+  const ABBY_UP = [['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.JJJJ......', '.....OOOO.OOOO......', '.....oooo.oooo......'],
+    ['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....OOOO.JJJJ......', '.....oooo.OOOO......', '..........oooo......'],
+    ['.......HHHHHH.......', '.....HHHHLLHHHH.....', '....HHHLLHHHHHHH....', '...HHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '..HHHhHHHHHhHHHHH...', '...HHhHHHHHhHHH....', '...HHhHHHHHhHHH....', '..SSHHHHHHHHHHHSS...', '..SSHHhHHHHhHHHSS...', '..SS.HHHHHHHHH.SS...', '..SS.TTHHhHHTT.SS...', '..SS.TTTHTHTTT.SS...', '..SS.TTTTTTTTT.SS...', '..Ss.JJJJJJJJJ.sS...', '..SS.JJJJJJJJJ.SS...', '.....JJJJ.JJJJ......', '.....JJJj.jJJJ......', '.....JJJJ.OOOO......', '.....OOOO.oooo......', '.....oooo...........']];
+  const ABBY_RIGHT = [['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJJJJ.......', '.......JJJjJJ.......', '.......JJJJJJ.......', '.......OOOOOOO......', '.......ooooooo......'],
+    ['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJ.JJJ......', '......JJJ...JJJ.....', '......JJj...jJJ.....', '.....OOOO...OOOO....', '.....oooo...oooo....'],
+    ['......HHHHHH........', '....HHHHHHHHHH......', '...HHHHHHHHLLHH.....', '..HHHHHHHHHHHLHH....', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHHHHHHHH...', '..HHHHHHHHhhSSHHH...', '..HHHHHHHhSSSSShH...', '..HHHHHHHSSSSbbSS...', '..HHHHHHHSSSSPPSS...', '..HHHHHHHSSSSIWSS...', '..HHHHHHHSSSBBSSSS..', '..HHHHHHHHSSSSSSS...', '..HHHHHHHHSSSSRR....', '...HHHHHHHHSSSS.....', '...HHHHHHHHHSS......', '....HHHHHHHSSS......', '....HHHHHHSSSGS.....', '.....HHHHTSSGSS.....', '.....HHHTTTTTTT.....', '......HHTTSSTTT.....', '.......TTTSSTTT.....', '.......TTtSsTTT.....', '.......JJJJJJJJ.....', '.......JJJJJJJJ.....', '.......JJJ.JJ.......', '.......JJ..JJJ......', '......JJj...JJ......', '.....OOOO..OOOO.....', '.....oooo..oooo.....']];
+  SPR.abby = { down: ABBY_DOWN.map(r => fromRows(r, PAL_ABBY, '#1b1620')), up: ABBY_UP.map(r => fromRows(r, PAL_ABBY, '#1b1620')), right: ABBY_RIGHT.map(r => fromRows(r, PAL_ABBY, '#1b1620')) };
+  SPR.abby.left = SPR.abby.right.map(mirror);
 
-  const C = CONFIG.cat;
-  const cat = f => sprite(12, 8, p => {
-    p(10, 0, 1, 1, C.body); p(11, 1, 1, 4, C.body);
-    p(3, 3, 8, 3, C.body); p(4, 5, 6, 1, C.belly);
-    p(3, 5, 7, 1, C.belly); p(1, 4, 2, 1, C.belly);
-    p(0, 1, 4, 4, C.body); p(0, 0, 1, 1, C.body); p(3, 0, 1, 1, C.body);
-    p(1, 2, 1, 1, C.eyes); p(0, 3, 1, 1, '#e88a8a'); p(2, 4, 1, 1, C.belly);
-    (f === 0 ? [3, 5, 8, 10] : [4, 6, 7, 9]).forEach(x => { p(x, 6, 1, 1, C.body); p(x, 7, 1, 1, C.belly); });
-  });
-  SPR.cat = { left: [cat(0), cat(1)] }; SPR.cat.right = SPR.cat.left.map(mirror);
+  const PAL_CAT = { K: '#2a2731', k: '#3b3843', W: '#f6f4f0', E: '#d6e04a', p: '#f0a0b0' };
+  const CAT_ROWS = [['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '...W..W...W.....'], ['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '....W..W..W.....']];
+  SPR.cat = { left: CAT_ROWS.map(r => fromRows(r, PAL_CAT, '#120f16')) }; SPR.cat.right = SPR.cat.left.map(mirror);
+
 
   const chicken = f => sprite(9, 9, p => {
     const hy = f === 2 ? 2 : 0;
@@ -518,25 +479,14 @@ function buildSprites() {
     '...kkkk.kkkk...',
     '..kkkkk.kkkkk..',
   ], { h: '#9a6a34', b: '#3b2414', s: '#c98d62', e: '#2b1d12', E: '#2b1d12', H: '#1f1a18', w: '#1f1a18', W: '#1f1a18', r: '#a86c48', m: '#2b211d', p: '#b8786a', o: '#9a603e', c: '#a8704a', d: '#dcaa82', k: '#6b4426' });
-  const M = CONFIG.me;
-  const meSpr = (wave, flowers) => sprite(16, 22, p => {
-    p(3, 12, 10, 6, M.suit); p(5, 13, 1, 4, M.suitShade); p(10, 13, 1, 4, M.suitShade);
-    p(6, 12, 4, 3, M.shirt); p(7, 12, 2, 1, M.tieShade); p(7, 13, 2, 5, M.tie);
-    p(2, 12, 1, 6, M.suit); p(2, 18, 1, 1, M.skin);
-    if (wave) { p(13, 8, 1, 4, M.suit); p(13, 7, 1, 1, M.skin); } else { p(13, 12, 1, 6, M.suit); p(13, 18, 1, 1, M.skin); }
-    p(4, 18, 3, 3, M.suitShade); p(9, 18, 3, 3, M.suitShade); p(4, 21, 3, 1, M.shoes); p(9, 21, 3, 1, M.shoes);
-    p(4, 3, 8, 8, M.skin); p(4, 7, 1, 1, M.skinShade);
-    p(4, 1, 8, 3, M.hair); p(5, 0, 1, 1, M.hair); p(7, 0, 2, 1, M.hair); p(10, 0, 1, 1, M.hair); p(11, 0, 1, 2, M.hair);
-    p(4, 4, 1, 2, M.hair); p(11, 4, 1, 2, M.hair);
-    p(5, 5, 2, 1, M.hair); p(9, 5, 2, 1, M.hair);
-    p(6, 6, 1, 1, M.eyes); p(9, 6, 1, 1, M.eyes); p(7, 7, 2, 1, M.skinShade);
-    p(4, 7, 1, 4, M.beard); p(11, 7, 1, 4, M.beard); p(6, 8, 4, 1, M.beard); p(5, 9, 6, 2, M.beard); p(5, 11, 6, 1, M.beard);
-    p(7, 9, 2, 1, M.lips);
-    if (flowers) {
-      p(7, 14, 2, 3, '#3f9444'); p(6, 16, 4, 1, '#f7e6bf');
-      p(5, 12, 2, 2, '#ff6f96'); p(7, 11, 2, 2, '#ffd34a'); p(9, 12, 2, 2, '#b48cff'); p(7, 13, 2, 1, '#ffffff'); p(6, 11, 1, 1, '#ff9a4a');
-    }
-  });
+  const PAL_HIM = {
+  H: '#241f1c', L: '#3d3530', D: '#2e2620', d: '#40352d',
+  S: '#c99a72', s: '#a97c58', b: '#1f1915', P: '#1e1714', W: '#ffffff',
+  R: '#8a4b3e',
+  C: '#7d8590', c: '#5f6670', w: '#f2f2ee', T: '#7a4a2a', t: '#5e3820',
+  F: '#3a2a22', f: '#2a1e18', g: '#3f9444', p: '#ff6f96', y: '#ffd34a', v: '#b48cff', K: '#f7e6bf' };
+  const HIM = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwTTwCCCCC...', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'], HIM_WAVE = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwTTwCCCCC.C.', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'];
+  const meSpr = (wave, flowers) => fromRows(flowers ? (wave ? ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwyypCCCCC.C.', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'] : ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwyypCCCCC...', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....']) : (wave ? HIM_WAVE : HIM), PAL_HIM, '#1b1620');
   SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
   SPR.windowIn = night => sprite(16, 14, p => {
@@ -778,14 +728,14 @@ function buildFarm() {
   const meX = 452, meY = 74;
   m.me = { x: meX, y: meY };
   bakeShadow(g, meX, meY - 1, 6, 2);
-  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 8, y: meY - 22, base: meY,
-      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 4, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
+  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 9, y: meY - 29, base: meY,
+      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 8, ir: 16, mx: meX, my: meY - 38, label: 'Talk',
       onInteract: async () => {
-        hearts(meX, meY - 24, 4);
+        hearts(meX, meY - 32, 4);
         if (!save.foundMe) { save.foundMe = true; persist(); await say(CONFIG.me.firstLines); if (!save.bouquet) return; }
         if (save.bouquet > 0) {
           const n = save.bouquet; save.bouquet = 0; save.gaveFlowers = (save.gaveFlowers || 0) + n; persist(); updateHud();
-          hearts(meX, meY - 24, 8);
+          hearts(meX, meY - 32, 8);
           return say([`You give him a bouquet of ${n} flower${n > 1 ? 's' : ''}.`, ...CONFIG.me.flowerLines]);
         }
         const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
@@ -1219,7 +1169,7 @@ async function findNote(key) {
   const n = CONFIG.notes[key];
   await showLetter(n.title, n.text);
   save.found[key] = true; persist(); updateHud();
-  hearts(game.player.x, game.player.y - 20, 4);
+  hearts(game.player.x, game.player.y - 30, 4);
   const c = foundCount();
   if (c < NOTE_KEYS.length) {
     await say('You found a note!');
@@ -1241,7 +1191,7 @@ async function blanketInteract() {
     await say(['You sit down on the blanket. The fireflies dance around you...', 'Wait. There\'s one more letter tucked under the basket!']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
-    hearts(game.player.x, game.player.y - 20, 6);
+    hearts(game.player.x, game.player.y - 30, 6);
     await say('Look up. The stars have something to show you too.');
   } else {
     await say(['You lie back on the blanket and look up at the sky...', `${moonName()} tonight.`]);
@@ -1268,11 +1218,11 @@ async function jarInteract() {
 function tryCatch(ff) {
   const P = game.player;
   if (!game.fireflies.includes(ff)) return;
-  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 24, 'It got away!'); return; }
+  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 36, 'It got away!'); return; }
   game.fireflies.splice(game.fireflies.indexOf(ff), 1);
   for (let k = 0; k < 6; k++) game.particles.push({ type: 'spark', x: ff.x, y: ff.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5 });
   save.jar = (save.jar || 0) + 1; persist();
-  floatText(P.x, P.y - 24, 'Caught one!');
+  floatText(P.x, P.y - 36, 'Caught one!');
   if (!save.caughtOnce) { save.caughtOnce = true; persist(); game.busy = true; say(['You caught a firefly!', 'It\'s glowing in a jar in your house now.']).then(() => game.busy = false); }
 }
 function startSwing() {
@@ -1289,7 +1239,7 @@ function drawSwing() {
   const off = Math.sin(t * 2.4) * (sw ? 4 : 0.5), seatY = Math.round(s.y + off), top = s.y - 30;
   ctx.fillStyle = 'rgba(30,40,20,0.22)'; ctx.fillRect(s.x - 7, s.y + 3, 14, 2);
   ctx.fillStyle = '#7a5a3a'; ctx.fillRect(s.x - 7, top, 1, seatY - top); ctx.fillRect(s.x + 6, top, 1, seatY - top);
-  if (sw) blit(SPR.abby.down[0], s.x - 8, seatY - 15);
+  if (sw) blit(SPR.abby.down[0], s.x - 9, seatY - 23);
   ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
   ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
 }
@@ -1346,11 +1296,11 @@ async function campfireInteract() {
     game.busy = true; game.toast = { t: 0, r: Math.random() };
     await new Promise(r => setTimeout(r, 2600));
     const res = TOASTS[game.toast.r < 0.12 ? 3 : game.toast.r < 0.3 ? 2 : game.toast.r < 0.65 ? 1 : 0];
-    game.toast = null; hearts(P.x, P.y - 22, 3);
+    game.toast = null; hearts(P.x, P.y - 32, 3);
     save.toasted = (save.toasted || 0) + 1; persist();
     await say(res); game.busy = false;
   } else if (i === 1) {
-    hearts(P.x, P.y - 22, 2);
+    hearts(P.x, P.y - 32, 2);
     await say(night ? ['You sit on a log and hold your hands out to the fire.', 'The sparks drift up and join the stars.'] : ['You sit on a log and hold your hands out to the fire.', 'Warm and toasty.']);
   }
 }
@@ -1412,7 +1362,7 @@ function feedDucks() {
     if (!game.map.water(tx, ty)) { tx = pt[0]; ty = pt[1]; }
     game.crumbs.push({ sx: game.player.x, sy: game.player.y - 12, x: tx, y: ty, t: -i * 0.06, landed: false });
   }
-  floatText(game.player.x, game.player.y - 24, 'Here, ducks!');
+  floatText(game.player.x, game.player.y - 36, 'Here, ducks!');
 }
 
 function findTarget() {
@@ -1621,7 +1571,7 @@ function update(dt) {
   // swing
   if (game.swing) {
     const sw = game.swing; sw.t += dt;
-    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 28, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
+    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 38, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
     if (inputVec()[0] || inputVec()[1]) stopSwing();
   }
   // weather particles
@@ -1839,11 +1789,11 @@ function render() {
   if (!game.swing) list.push({ base: P.y, draw: () => {
     shadow(P.x, P.y, 10);
     const fr = P.moving ? [1, 0, 2, 0][Math.floor(P.anim * 8) % 4] : 0;
-    blit(SPR.abby[P.dir][fr], P.x - 8, P.y - 20);
-    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 30);
+    blit(SPR.abby[P.dir][fr], P.x - 9, P.y - 30);
+    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 40);
   } });
   const c = game.cat;
-  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blit(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x - 6, c.y - 8); } });
+  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blit(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x - 8, c.y - 10); } });
   if (m.outdoor) {
     for (const ch of game.chickens) list.push({ base: ch.y, draw: () => {
       shadow(ch.x, ch.y, 7);
@@ -1861,7 +1811,7 @@ function render() {
 
   // marshmallow on a stick
   if (game.toast && m.campfire) {
-    const c = m.campfire, hx = P.x, hy = P.y - 11, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
+    const c = m.campfire, hx = P.x, hy = P.y - 14, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
     ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
     const k = clamp(game.toast.t / 2.4, 0, 1), burnt = game.toast.r < 0.12 && k > 0.8;
     const col = burnt ? '#3a2a22' : k < 0.5 ? '#fffaf0' : k < 0.85 ? '#f6dca0' : '#e0a85a';
