@@ -29,6 +29,8 @@
   }
   .chip { padding: 4px 10px; font-size: 17px; white-space: nowrap; }
   #hud-left { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #hud-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  #hud-sound { font-size: 15px; background: #fff3d6; }
   #goal, #bouquet { font-size: 15px; background: #fff3d6; }
   /* hint (keyboard players) */
   #hint {
@@ -113,7 +115,10 @@
     <div class="panel chip hidden" id="goal"></div>
     <div class="panel chip hidden" id="bouquet"></div>
   </div>
-  <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
+  <div id="hud-right">
+    <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
+    <div class="panel chip" id="hud-sound" style="pointer-events:auto;cursor:pointer">♪ On</div>
+  </div>
 </div>
 <div id="hint" class="panel chip hidden"></div>
 
@@ -224,7 +229,6 @@ const CONFIG = {
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const TS = 16;
-const CYCLE = 360; // seconds for a full day
 const DIRV = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -351,6 +355,8 @@ function buildSprites() {
   SPR.arrow = fromRows(['#####', '.###.', '..#..'], { '#': '#fff8e0' }, '#3b2414');
   SPR.sparkle = fromRows(['..#..', '..#..', '##w##', '..#..', '..#..'], { '#': '#fff3a8', w: '#ffffff' }, null);
   SPR.crumb = fromRows(['##'], { '#': '#e8c07a' }, null);
+  SPR.note = fromRows(['..##', '..#.', '..#.', '###.', '###.'], { '#': '#fff3c0' }, '#5a3a2a');
+  SPR.noteSmall = fromRows(['.#', '.#', '##'], { '#': '#fff6d8' }, null);
   SPR.logSeat = sprite(16, 7, p => {
     p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
     p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
@@ -625,7 +631,8 @@ function buildFarm() {
     g.fillStyle = '#5ea83e'; g.fillRect(x, y, 1, 3); g.fillRect(x - 2, y + 1, 1, 2); g.fillRect(x + 2, y + 1, 1, 2);
   }
   // wildflower patch where a garden might be
-  for (let k = 0; k < 26; k++) g.drawImage(SPR.flowers[k % SPR.flowers.length], 11 * TS + Math.floor(rnd() * 58), 3 * TS + 6 + Math.floor(rnd() * 50));
+  m.decor = [];
+  for (let k = 0; k < 26; k++) { const x = 11 * TS + Math.floor(rnd() * 58), y = 3 * TS + 6 + Math.floor(rnd() * 50); g.drawImage(SPR.flowers[k % SPR.flowers.length], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 }); }
   // flowers
   for (let k = 0; k < 110; k++) {
     const tx = 1 + Math.floor(rnd() * (W - 2)), ty = 2 + Math.floor(rnd() * (H - 3));
@@ -634,7 +641,7 @@ function buildFarm() {
     const x = tx * TS + Math.floor(rnd() * 11), y = ty * TS + Math.floor(rnd() * 11);
     if (m.pondD(x, y) < 1.35) continue;
     if (tx >= 24 && tx <= 28 && ty >= 19 && ty <= 22) continue;
-    g.drawImage(SPR.flowers[Math.floor(rnd() * SPR.flowers.length)], x, y);
+    g.drawImage(SPR.flowers[Math.floor(rnd() * SPR.flowers.length)], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 });
   }
   // lily pads
   [[330, 100], [400, 140], [352, 150], [420, 96]].forEach(([x, y]) => { g.fillStyle = '#3f9a4a'; g.fillRect(x, y, 6, 4); g.fillRect(x + 1, y - 1, 4, 6); g.fillStyle = '#4b9ad6'; g.fillRect(x + 3, y + 1, 3, 1); });
@@ -727,6 +734,13 @@ function buildFarm() {
   const swX = swT.cx + 15, swY = swT.base + 4;
   m.swing = { x: swX, y: swY };
   O({ x: swX - 10, y: swY - 30, base: swY + 2, draw: drawSwing, ix: swX, iy: swY - 2, ir: 12, mx: swX, my: swY - 32, label: 'Swing', onInteract: startSwing });
+
+  // wind chimes by the house
+  const chX = 174, chY = 132;
+  m.chime = { x: chX, y: chY };
+  bakeShadow(g, chX, chY, 5, 2);
+  O({ x: chX - 14, y: chY - 34, base: chY, draw: drawChime, solid: { x: chX - 2, y: chY - 3, w: 4, h: 3 },
+      ix: chX - 6, iy: chY - 14, ir: 14, mx: chX - 7, my: chY - 40, label: 'Chimes', onInteract: ringChime });
 
   // campfire with log seats
   const cfx = 236, cfy = 96;
@@ -1019,6 +1033,7 @@ function openSky() {
       c.fillStyle = grd; c.fillRect(0, 0, W, H);
       for (const s of bg) { c.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph)); c.fillStyle = '#fff'; c.fillRect(Math.round(s.x * W), Math.round(s.y * H), s.s, s.s); }
       c.globalAlpha = 1;
+      { const cl = 3; drawMoon(c, W * 0.88, H * 0.29, 7, cl, moonPhase()); }
       // name
       const cell = Math.min((W * 0.84) / cols, (H * 0.26) / 5), ox = (W - (cols - 1) * cell) / 2, oy = H * 0.13;
       const P = pt => [ox + (pt.gx + pt.jx) * cell, oy + (pt.gy + pt.jy) * cell];
@@ -1084,7 +1099,7 @@ const canvas = $('game'), ctx = canvas.getContext('2d');
 const lightCanvas = makeCanvas(10, 10), lctx = lightCanvas.getContext('2d');
 const view = { z: 3, w: 100, h: 100 };
 const game = {
-  started: false, busy: false, transition: false, t: 0.03, dark: 0, time: 0,
+  started: false, busy: false, transition: false, t: 0.03, tOff: 0, dark: 0, time: 0,
   map: null, maps: {}, target: null,
   player: { x: 7.5 * TS, y: 10 * TS, dir: 'down', moving: false, anim: 0 },
   cat: { x: 6 * TS, y: 10 * TS, dir: 'right', moving: false, anim: 0, map: 'farm', petT: 0 },
@@ -1100,6 +1115,63 @@ function darknessAt(t) {
   return 1 - (t - 0.92) / 0.08;
 }
 const isNight = () => game.dark > 0.5;
+
+// Soft bells (Web Audio). Everything is a gentle pentatonic note so nothing clashes.
+const Sound = {
+  ac: null, out: null,
+  init() {
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = this.ac = new AC(), comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+      this.out = ac.createGain(); this.out.gain.value = 0.9; this.out.connect(comp);
+      const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+      d.delayTime.value = 0.26; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 2000;
+      this.out.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(comp);
+    } catch (e) { this.ac = null; }
+  },
+  bell(freq, vol = 0.12, when = 0, soft = false) {
+    if (!this.ac || save.sound === false || this.ac.state !== 'running') return;
+    const ac = this.ac, t = ac.currentTime + when, g = ac.createGain(), len = soft ? 1.2 : 2.4;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(this.out);
+    for (const [mul, a] of soft ? [[1, 1], [2, 0.12]] : [[1, 1], [2.76, 0.16], [5.4, 0.05]]) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.value = freq * mul; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.05);
+    }
+  },
+};
+const PENTA = [0, 2, 4, 7, 9];
+function noteFreq(i) { const o = Math.floor(i / 5), n = PENTA[((i % 5) + 5) % 5]; return 392 * Math.pow(2, (o * 12 + n) / 12); }
+
+// Real-time sky: the farm's day follows the real clock on her phone.
+// Sunrise and sunset shift with the seasons (northern hemisphere).
+function dayOfYear(d) { return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; }
+function realT(d = new Date()) {
+  const h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  const sw = Math.cos(2 * Math.PI * (dayOfYear(d) - 172) / 365);
+  const rise = 6.25 - 1.25 * sw, set = 18 + 1.5 * sw;
+  const U = [[rise - 0.75, 0.92], [rise + 0.5, 1.0], [set - 1, 1.55], [set + 0.75, 1.65], [rise - 0.75 + 24, 1.92]];
+  let hh = h; if (hh < U[0][0]) hh += 24;
+  for (let i = 0; i < U.length - 1; i++) if (hh <= U[i + 1][0]) return lerp(U[i][1], U[i + 1][1], (hh - U[i][0]) / (U[i + 1][0] - U[i][0])) % 1;
+  return 0.8;
+}
+// Moon phase: 0 = new, 0.5 = full.
+function moonPhase(d = new Date()) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); return ((((d - ref) / 864e5) % syn) + syn) % syn / syn; }
+function moonName(p = moonPhase()) {
+  return p < 0.03 || p > 0.97 ? 'A new moon, hiding' : p < 0.22 ? 'A little crescent moon' : p < 0.28 ? 'A half moon' : p < 0.47 ? 'An almost-full moon'
+    : p < 0.53 ? 'A big full moon' : p < 0.72 ? 'An almost-full moon' : p < 0.78 ? 'A half moon' : 'A little crescent moon';
+}
+// draw a moon with the real phase, as pixel cells of size `cell`
+function drawMoon(c, cx, cy, r, cell, p, alpha = 1) {
+  const k = Math.cos(2 * Math.PI * p);
+  for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) {
+    const nx = (x + 0.5) / r, ny = (y + 0.5) / r; if (nx * nx + ny * ny > 1) continue;
+    const w = Math.sqrt(1 - ny * ny), lit = p < 0.5 ? nx > w * k : nx < -w * k;
+    c.fillStyle = lit ? `rgba(246,242,214,${alpha})` : `rgba(70,78,120,${alpha * 0.35})`;
+    c.fillRect(Math.round(cx + x * cell), Math.round(cy + y * cell), cell, cell);
+  }
+}
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
@@ -1172,7 +1244,7 @@ async function blanketInteract() {
     hearts(game.player.x, game.player.y - 20, 6);
     await say('Look up. The stars have something to show you too.');
   } else {
-    await say('You lie back on the blanket and look up at the sky...');
+    await say(['You lie back on the blanket and look up at the sky...', `${moonName()} tonight.`]);
   }
   await openSky();
 }
@@ -1180,7 +1252,7 @@ async function blanketInteract() {
 function pickFlower(i, x, y) {
   game.picked.add(i);
   save.bouquet = (save.bouquet || 0) + 1; persist(); updateHud();
-  floatText(x, y - 14, '+1 flower');
+  floatText(x, y - 14, '+1 flower'); Sound.bell(noteFreq(5 + (i % 4)), 0.09);
   if (!save.pickedOnce) { save.pickedOnce = true; persist(); return say(['You picked a flower.', 'Maybe someone around here would love a bouquet...']); }
 }
 async function jarInteract() {
@@ -1220,6 +1292,29 @@ function drawSwing() {
   if (sw) blit(SPR.abby.down[0], s.x - 8, seatY - 15);
   ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
   ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
+}
+function drawChime() {
+  const c = game.map.chime, sw = game.chimeSway || 0, t = game.time;
+  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 1, c.y - 30, 3, 30); ctx.fillStyle = '#8a5a32'; ctx.fillRect(c.x - 1, c.y - 30, 1, 30);
+  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 14, c.y - 30, 14, 2);
+  const hx = c.x - 7, hy = c.y - 28;
+  ctx.fillStyle = '#c99a5a'; ctx.fillRect(hx - 5, hy + 3, 11, 2);
+  ctx.fillStyle = 'rgba(60,40,30,0.8)'; ctx.fillRect(hx, hy, 1, 3);
+  [[-4, 8], [-1, 11], [2, 9], [5, 6]].forEach(([dx, len], i) => {
+    const off = Math.round(Math.sin(t * (5 + i) + i * 2) * sw * 2 + Math.sin(t * 1.3 + i) * 0.4);
+    ctx.fillStyle = 'rgba(60,40,30,0.7)'; ctx.fillRect(hx + dx, hy + 5, 1, 2);
+    ctx.fillStyle = '#b7c3cf'; ctx.fillRect(hx + dx + off, hy + 7, 2, len);
+    ctx.fillStyle = '#e6eef5'; ctx.fillRect(hx + dx + off, hy + 7, 1, len);
+  });
+  const so = Math.round(Math.sin(t * 3) * sw * 2);
+  ctx.fillStyle = '#f2b8c6'; ctx.fillRect(hx - 1 + so, hy + 19, 3, 3);
+}
+function ringChime(quiet) {
+  const c = game.map.chime; if (!c) return;
+  game.chimeSway = 1;
+  const n = quiet ? 3 : 5, start = Math.floor(Math.random() * 3) + 3;
+  for (let i = 0; i < n; i++) Sound.bell(noteFreq(start + Math.floor(Math.random() * 6)), quiet ? 0.05 : 0.11, i * (0.13 + Math.random() * 0.12));
+  if (!quiet) for (let i = 0; i < 3; i++) game.particles.push({ type: 'note', x: c.x - 7 + (Math.random() - 0.5) * 10, y: c.y - 30, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 6, life: 1.4 + i * 0.2, max: 1.6 });
 }
 function drawCampfire() {
   const c = game.map.campfire, t = game.time;
@@ -1262,7 +1357,8 @@ async function campfireInteract() {
 function newDay() {
   save.day = (save.day || 0) + 1;
   const r = Math.random();
-  save.weather = r < 0.55 ? 'clear' : r < 0.8 ? 'rain' : 'snow';
+  const mo = new Date().getMonth(), cold = mo >= 10 || mo <= 2;
+  save.weather = r < 0.55 ? 'clear' : r < (cold ? 0.72 : 1) ? 'rain' : 'snow';
   persist();
   game.picked.clear();
   const m = game.maps.farm;
@@ -1275,7 +1371,7 @@ async function skipTime() {
   game.busy = true;
   const night = isNight();
   await new Promise(r => { $('fade').style.transition = 'opacity .6s'; $('fade').style.opacity = 1; setTimeout(r, 700); });
-  game.t = night ? 0.02 : 0.68; game.dark = darknessAt(game.t);
+  const target = night ? 0.02 : 0.68; game.tOff = target - realT(); game.t = target; game.dark = darknessAt(game.t);
   if (night) newDay();
   await new Promise(r => setTimeout(r, 400));
   $('fade').style.opacity = 0;
@@ -1511,6 +1607,8 @@ function inputVec() {
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
 })();
 $('hud-time').addEventListener('click', skipTime);
+$('hud-sound').addEventListener('click', e => { e.stopPropagation(); save.sound = save.sound === false; persist(); Sound.init(); updateHud(); if (save.sound !== false) Sound.bell(noteFreq(4), 0.1); });
+addEventListener('pointerdown', () => { if (Sound.ac && Sound.ac.state !== 'running') Sound.ac.resume(); }, { passive: true });
 $('dialog').addEventListener('click', () => { if (ui.active && !ui.active.choice) ui.active.advance(); });
 
 /* =====================================================================
@@ -1518,7 +1616,8 @@ $('dialog').addEventListener('click', () => { if (ui.active && !ui.active.choice
    ===================================================================== */
 function update(dt) {
   game.time += dt;
-  if (!ui.active && !game.busy && game.started) { const pt = game.t; game.t = (game.t + dt / CYCLE) % 1; if (game.t < pt) newDay(); }
+  game.t = (((realT() + game.tOff) % 1) + 1) % 1;
+  { const today = new Date().toDateString(); if (game.started && save.date !== today) { save.date = today; newDay(); } }
   // swing
   if (game.swing) {
     const sw = game.swing; sw.t += dt;
@@ -1619,6 +1718,22 @@ function update(dt) {
         if (Math.abs(dx) > 1) du.dir = dx < 0 ? 'left' : 'right';
       }
     }
+    // chimes: sway settles, and a breeze rings them now and then
+    game.chimeSway = Math.max(0, (game.chimeSway || 0) - dt * 0.5);
+    game.breezeT = (game.breezeT ?? 12) - dt;
+    if (game.breezeT <= 0) { game.breezeT = 20 + Math.random() * 25; if (m.chime && Math.hypot(P.x - m.chime.x, P.y - m.chime.y) < 160) ringChime(true); }
+    // flowers chime softly as she walks through them
+    if (m.decor && P.moving) {
+      game.noteGap = (game.noteGap || 0) - dt;
+      for (const f of m.decor) {
+        if (game.noteGap > 0) break;
+        if (game.time - f.t > 3 && Math.abs(f.x - P.x) < 6 && Math.abs(f.y - P.y) < 5) {
+          f.t = game.time; game.noteGap = 0.12;
+          Sound.bell(noteFreq(2 + Math.floor(f.x / 60) % 8), 0.045, 0, true);
+          game.particles.push({ type: 'note', x: f.x, y: f.y - 6, vx: (Math.random() - 0.5) * 6, vy: -10, life: 0.9, max: 0.9, small: true });
+        }
+      }
+    }
     // campfire embers
     if (m.campfire) {
       game.emberT = (game.emberT || 0) - dt;
@@ -1690,6 +1805,12 @@ function render() {
       ctx.fillStyle = `rgba(220,245,255,${(a - 0.4) * 1.2})`;
       ctx.fillRect(Math.round(s.x + Math.sin(T * 0.7 + s.ph) * 3), Math.round(s.y), 4, 1);
     }
+    if (game.dark > 0.3) {
+      const mx = m.pond.cx + 26, my = m.pond.cy - 18;
+      drawMoon(ctx, mx, my, 6, 1, moonPhase(), clamp((game.dark - 0.3) * 1.6, 0, 0.85));
+      ctx.fillStyle = `rgba(246,242,214,${0.35 * game.dark})`;
+      for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(mx - 5 + Math.sin(T * 1.3 + i) * 2), my + 8 + i * 3, 10 - i * 2, 1);
+    }
   }
   // flat objects
   const inView = o => o.x < camX + view.w + 40 && o.x + 60 > camX && o.base > camY - 10 && o.base - 90 < camY + view.h;
@@ -1753,6 +1874,7 @@ function render() {
     if (p.type === 'heart') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); blit(SPR.heart, p.x - 3, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'smoke') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,235,235,${0.55 * (1 - k)})`; const r = 2 + k * 4; ctx.fillRect(Math.round(p.x - r / 2), Math.round(p.y - r / 2), Math.round(r), Math.round(r)); }
     else if (p.type === 'spark') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(250,255,170,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.fillStyle = `rgba(220,255,120,${a * 0.35})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
+    else if (p.type === 'note') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1) * (p.small ? 0.7 : 1); blit(p.small ? SPR.noteSmall : SPR.note, p.x - 2, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
@@ -1775,6 +1897,7 @@ function render() {
     if (m.outdoor) {
       for (const [lx, ly] of m.lamps) lights.push([lx, ly, 58, 0.95]);
       for (const [wx, wy] of m.windows) lights.push([wx, wy + 8, 30, 0.8]);
+      if (m.pond) lights.push([m.pond.cx + 26, m.pond.cy - 16, 16, 0.6]);
       if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 8, 72 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
       if (dark > 0.5) {
         for (const ff of game.fireflies) lights.push([ff.x, ff.y, 12, 0.5 * (0.5 + 0.5 * Math.sin(T * 3 + ff.ph))]);
@@ -1887,6 +2010,7 @@ function render() {
    ===================================================================== */
 let hudCache = '';
 function updateHud() {
+  $('hud-sound').textContent = save.sound === false ? '\u266a Off' : '\u266a On';
   const n = foundCount();
   const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
   const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
@@ -1927,6 +2051,9 @@ function spawnCritters() {
 
 function startGame() {
   if (game.started) return;
+  game.t = realT(); game.dark = darknessAt(game.t);
+  if (save.date !== new Date().toDateString()) { save.date = new Date().toDateString(); newDay(); }
+  Sound.init();
   game.started = true;
   $('title').classList.add('hidden');
   $('hud').classList.remove('hidden');
