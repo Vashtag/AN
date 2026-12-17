@@ -728,14 +728,14 @@ function buildFarm() {
   const meX = 452, meY = 74;
   m.me = { x: meX, y: meY };
   bakeShadow(g, meX, meY - 1, 6, 2);
-  O({ getSpr: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; return save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me); }, x: meX - 9, y: meY - 29, base: meY,
-      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 8, ir: 16, mx: meX, my: meY - 38, label: 'Talk',
+  O({ draw: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; blitChar(save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me), meX, meY, 10.5, 30); }, x: meX - 8, y: meY - 22, base: meY,
+      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 5, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
       onInteract: async () => {
-        hearts(meX, meY - 32, 4);
+        hearts(meX, meY - 24, 4);
         if (!save.foundMe) { save.foundMe = true; persist(); await say(CONFIG.me.firstLines); if (!save.bouquet) return; }
         if (save.bouquet > 0) {
           const n = save.bouquet; save.bouquet = 0; save.gaveFlowers = (save.gaveFlowers || 0) + n; persist(); updateHud();
-          hearts(meX, meY - 32, 8);
+          hearts(meX, meY - 24, 8);
           return say([`You give him a bouquet of ${n} flower${n > 1 ? 's' : ''}.`, ...CONFIG.me.flowerLines]);
         }
         const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
@@ -1169,7 +1169,7 @@ async function findNote(key) {
   const n = CONFIG.notes[key];
   await showLetter(n.title, n.text);
   save.found[key] = true; persist(); updateHud();
-  hearts(game.player.x, game.player.y - 30, 4);
+  hearts(game.player.x, game.player.y - 22, 4);
   const c = foundCount();
   if (c < NOTE_KEYS.length) {
     await say('You found a note!');
@@ -1191,7 +1191,7 @@ async function blanketInteract() {
     await say(['You sit down on the blanket. The fireflies dance around you...', 'Wait. There\'s one more letter tucked under the basket!']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
-    hearts(game.player.x, game.player.y - 30, 6);
+    hearts(game.player.x, game.player.y - 22, 6);
     await say('Look up. The stars have something to show you too.');
   } else {
     await say(['You lie back on the blanket and look up at the sky...', `${moonName()} tonight.`]);
@@ -1218,11 +1218,11 @@ async function jarInteract() {
 function tryCatch(ff) {
   const P = game.player;
   if (!game.fireflies.includes(ff)) return;
-  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 36, 'It got away!'); return; }
+  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 28, 'It got away!'); return; }
   game.fireflies.splice(game.fireflies.indexOf(ff), 1);
   for (let k = 0; k < 6; k++) game.particles.push({ type: 'spark', x: ff.x, y: ff.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5 });
   save.jar = (save.jar || 0) + 1; persist();
-  floatText(P.x, P.y - 36, 'Caught one!');
+  floatText(P.x, P.y - 28, 'Caught one!');
   if (!save.caughtOnce) { save.caughtOnce = true; persist(); game.busy = true; say(['You caught a firefly!', 'It\'s glowing in a jar in your house now.']).then(() => game.busy = false); }
 }
 function startSwing() {
@@ -1239,7 +1239,7 @@ function drawSwing() {
   const off = Math.sin(t * 2.4) * (sw ? 4 : 0.5), seatY = Math.round(s.y + off), top = s.y - 30;
   ctx.fillStyle = 'rgba(30,40,20,0.22)'; ctx.fillRect(s.x - 7, s.y + 3, 14, 2);
   ctx.fillStyle = '#7a5a3a'; ctx.fillRect(s.x - 7, top, 1, seatY - top); ctx.fillRect(s.x + 6, top, 1, seatY - top);
-  if (sw) blit(SPR.abby.down[0], s.x - 9, seatY - 23);
+  if (sw) blitChar(SPR.abby.down[0], s.x, seatY + 1, 10.5, 24);
   ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
   ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
 }
@@ -1296,11 +1296,11 @@ async function campfireInteract() {
     game.busy = true; game.toast = { t: 0, r: Math.random() };
     await new Promise(r => setTimeout(r, 2600));
     const res = TOASTS[game.toast.r < 0.12 ? 3 : game.toast.r < 0.3 ? 2 : game.toast.r < 0.65 ? 1 : 0];
-    game.toast = null; hearts(P.x, P.y - 32, 3);
+    game.toast = null; hearts(P.x, P.y - 24, 3);
     save.toasted = (save.toasted || 0) + 1; persist();
     await say(res); game.busy = false;
   } else if (i === 1) {
-    hearts(P.x, P.y - 32, 2);
+    hearts(P.x, P.y - 24, 2);
     await say(night ? ['You sit on a log and hold your hands out to the fire.', 'The sparks drift up and join the stars.'] : ['You sit on a log and hold your hands out to the fire.', 'Warm and toasty.']);
   }
 }
@@ -1362,7 +1362,7 @@ function feedDucks() {
     if (!game.map.water(tx, ty)) { tx = pt[0]; ty = pt[1]; }
     game.crumbs.push({ sx: game.player.x, sy: game.player.y - 12, x: tx, y: ty, t: -i * 0.06, landed: false });
   }
-  floatText(game.player.x, game.player.y - 36, 'Here, ducks!');
+  floatText(game.player.x, game.player.y - 28, 'Here, ducks!');
 }
 
 function findTarget() {
@@ -1571,7 +1571,7 @@ function update(dt) {
   // swing
   if (game.swing) {
     const sw = game.swing; sw.t += dt;
-    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 38, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
+    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 30, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
     if (inputVec()[0] || inputVec()[1]) stopSwing();
   }
   // weather particles
@@ -1727,6 +1727,13 @@ function update(dt) {
 /* =====================================================================
    Render
    ===================================================================== */
+// Characters use finer pixels than the world (about 70% size) so they keep their detail
+// without towering over things. Each sprite pixel still lands on whole screen pixels.
+function charScale() { return Math.max(1, Math.round(view.z * 0.72)) / view.z; }
+function blitChar(spr, fx, fy, ax, ay) {
+  if (!spr) return; const k = charScale(), z = view.z;
+  ctx.drawImage(spr, Math.round((fx - ax * k) * z) / z, Math.round((fy - ay * k) * z) / z, spr.width * k, spr.height * k);
+}
 function blit(spr, x, y) { if (spr) { const z = view.z; ctx.drawImage(spr, Math.round(x * z) / z - 1, Math.round(y * z) / z - 1); } }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(30,40,20,0.25)'; ctx.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 2); ctx.fillRect(Math.round(x - w / 2 + 1), Math.round(y - 2), w - 2, 4); }
 
@@ -1789,11 +1796,11 @@ function render() {
   if (!game.swing) list.push({ base: P.y, draw: () => {
     shadow(P.x, P.y, 10);
     const fr = P.moving ? [1, 0, 2, 0][Math.floor(P.anim * 8) % 4] : 0;
-    blit(SPR.abby[P.dir][fr], P.x - 9, P.y - 30);
-    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 40);
+    blitChar(SPR.abby[P.dir][fr], P.x, P.y, 10.5, 31);
+    if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 30);
   } });
   const c = game.cat;
-  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blit(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x - 8, c.y - 10); } });
+  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blitChar(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x, c.y + 1, 9, 11); } });
   if (m.outdoor) {
     for (const ch of game.chickens) list.push({ base: ch.y, draw: () => {
       shadow(ch.x, ch.y, 7);
@@ -1811,7 +1818,7 @@ function render() {
 
   // marshmallow on a stick
   if (game.toast && m.campfire) {
-    const c = m.campfire, hx = P.x, hy = P.y - 14, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
+    const c = m.campfire, hx = P.x, hy = P.y - 10, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
     ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
     const k = clamp(game.toast.t / 2.4, 0, 1), burnt = game.toast.r < 0.12 && k > 0.8;
     const col = burnt ? '#3a2a22' : k < 0.5 ? '#fffaf0' : k < 0.85 ? '#f6dca0' : '#e0a85a';
