@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Abby's Little Farm</title>
+<title>Abby's Little House</title>
 <meta name="theme-color" content="#2b1d12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
   #hud-left { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   #hud-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #hud-sound { font-size: 15px; background: #fff3d6; }
-  #goal, #bouquet { font-size: 15px; background: #fff3d6; }
+  #goal { font-size: 15px; background: #fff3d6; }
   /* hint (keyboard players) */
   #hint {
     position: fixed; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
@@ -113,7 +113,6 @@
 <div id="hud" class="hidden">
   <div id="hud-left">
     <div class="panel chip hidden" id="goal"></div>
-    <div class="panel chip hidden" id="bouquet"></div>
   </div>
   <div id="hud-right">
     <div class="panel chip" id="hud-time" style="pointer-events:auto;cursor:pointer">Day</div>
@@ -149,12 +148,12 @@
   <canvas id="skycanvas"></canvas>
   <div id="sky-tip">Tap the golden stars</div>
   <div id="wish" class="hidden"></div>
-  <button class="btn" id="sky-close">Back to the farm</button>
+  <button class="btn" id="sky-close">Back inside</button>
 </div>
 
 <div id="title">
   <div class="panel">
-    <h1 id="title-name">Abby's Little Farm</h1>
+    <h1 id="title-name">Abby's Little House</h1>
     <p>A tiny world made just for you.</p>
     <button class="btn" id="start">Start</button>
     <p id="title-controls" style="font-size:16px;opacity:.8"></p>
@@ -170,13 +169,11 @@
 const CONFIG = {
   name: 'Abby',
   petName: 'Betty',
-  chickenNames: ['Pip', 'Nugget', 'Clementine'],
 
-  // The little version of you hiding on the farm.
+  // The little version of you, in his corner of the house.
   me: {
-    firstLines: ['Oh hey, you found me!', 'I was hoping you would.'],
-    lines: ['Hi again :)', 'Having fun on your farm?', 'Have you found all the notes yet?'],
-    flowerLines: ['For me? They\'re beautiful.', 'Thank you :)'],
+    firstLines: ['Hey you :)', 'This is my little corner. Make yourself at home.'],
+    lines: ['Hi again :)', 'Have you found all the notes yet?', `${'Betty'} keeps stealing my chair.`],
     skin: '#e2b08c', skinShade: '#c99272', hair: '#1f1a18', beard: '#2b211d', eyes: '#3a2418', lips: '#c0827a',
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
@@ -184,18 +181,18 @@ const CONFIG = {
   // Opens the first time she visits.
   welcome: {
     title: 'hi abby',
-    text: "welcome to your very own little farm!\n\nenjoy :)",
+    text: "welcome to your very own little house!\n\nenjoy :)",
   },
 
   // The four hidden notes. Use \n for a new line.
   notes: {
-    mailbox: { title: 'A letter in the mailbox', text: '[Note 1 goes here.]' },
-    bottle:  { title: 'A message in a bottle',   text: '[Note 2 goes here.]' },
-    tree:    { title: 'Buried under the old oak', text: '[Note 3 goes here.]' },
-    desk:    { title: 'A note on the desk',      text: '[Note 4 goes here.]' },
+    bed:     { title: 'Under your pillow',      text: '[Note 1 goes here.]' },
+    catbed:  { title: 'Under Betty\'s bed',     text: '[Note 2 goes here.]' },
+    shelf:   { title: 'Tucked inside a book',   text: '[Note 3 goes here.]' },
+    desk:    { title: 'A note on the desk',     text: '[Note 4 goes here.]' },
   },
 
-  // Shown on the blanket at night once all four notes are found.
+  // Found on the window seat at night once all four notes are found.
   finalLetter: { title: 'One last letter', text: '[Your final, special message goes here.]' },
 
   // Framed photos in the house. Put image files next to index.html, e.g. src: 'photos/1.jpg'
@@ -310,142 +307,53 @@ function buildSprites() {
   SPR.cat = { left: CAT_ROWS.map(r => fromRows(r, PAL_CAT, '#120f16')) }; SPR.cat.right = SPR.cat.left.map(mirror);
 
 
-  const chicken = f => sprite(9, 9, p => {
-    const hy = f === 2 ? 2 : 0;
-    p(2, 3, 6, 4, '#ffffff'); p(7, 1, 2, 3, '#ffffff'); p(8, 1, 1, 1, '#e6e6e6'); p(4, 4, 3, 2, '#e4e4e4');
-    p(1, 0 + hy, 2, 1, '#e0443a'); p(1, 1 + hy, 3, 3, '#ffffff'); p(0, 2 + hy, 1, 1, '#f2a33a'); p(2, 2 + hy, 1, 1, '#2b1d12'); p(1, 4 + hy, 1, 1, '#e0443a');
-    (f === 1 ? [3, 5] : [4, 6]).forEach(x => p(x, 7, 1, 2, '#f2a33a'));
-  });
-  SPR.chicken = { left: [chicken(0), chicken(1), chicken(2)] }; SPR.chicken.right = SPR.chicken.left.map(mirror);
-
-  const duck = sprite(10, 6, p => {
-    p(2, 3, 7, 3, '#ffffff'); p(8, 2, 2, 2, '#ffffff'); p(4, 3, 3, 1, '#e3e3e3');
-    p(1, 0, 3, 3, '#ffffff'); p(0, 1, 1, 1, '#f2a33a'); p(2, 1, 1, 1, '#2b1d12');
-  });
-  SPR.duck = { left: duck, right: mirror(duck) };
-
   SPR.heart = fromRows(['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], { '#': '#ff5f7e' }, '#7a1f33');
   SPR.arrow = fromRows(['#####', '.###.', '..#..'], { '#': '#fff8e0' }, '#3b2414');
   SPR.sparkle = fromRows(['..#..', '..#..', '##w##', '..#..', '..#..'], { '#': '#fff3a8', w: '#ffffff' }, null);
-  SPR.crumb = fromRows(['##'], { '#': '#e8c07a' }, null);
   SPR.note = fromRows(['..##', '..#.', '..#.', '###.', '###.'], { '#': '#fff3c0' }, '#5a3a2a');
   SPR.noteSmall = fromRows(['.#', '.#', '##'], { '#': '#fff6d8' }, null);
-  SPR.logSeat = sprite(16, 7, p => {
-    p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
-    p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
-  });
-  SPR.fireRing = sprite(20, 10, p => {
-    p(3, 4, 4, 3, '#7a4a2a'); p(13, 4, 4, 3, '#7a4a2a'); p(6, 2, 8, 3, '#8a5a32'); p(5, 5, 10, 2, '#5e3820');
-    for (const [x, y] of [[0, 5], [3, 7], [7, 8], [11, 8], [15, 7], [18, 5], [16, 3], [2, 3]]) { p(x, y, 3, 2, '#8d8f96'); p(x, y, 2, 1, '#b8bac0'); }
-  });
-
-  // Trees
-  SPR.treeRound = (fruit) => sprite(30, 40, p => {
-    p(12, 26, 6, 13, '#7a4b2a'); p(12, 26, 2, 13, '#8f5d36'); p(16, 26, 2, 13, '#5f3a20'); p(10, 37, 10, 2, '#6a4224');
-    disc(p, 15, 15, 13, '#2f7a3a'); disc(p, 10, 13, 8, '#3f9444'); disc(p, 20, 12, 8, '#3f9444'); disc(p, 15, 19, 9, '#3a8a40');
-    disc(p, 11, 10, 5, '#5cb04f'); disc(p, 19, 8, 4, '#5cb04f'); disc(p, 9, 8, 2, '#86cf6a');
-    if (fruit) [[7, 17], [13, 22], [21, 18], [17, 13], [24, 14], [10, 12]].forEach(([x, y]) => { p(x, y, 2, 2, fruit); p(x, y, 1, 1, '#fff0d0'); });
-  });
-  SPR.treeBlossom = sprite(30, 40, p => {
-    p(12, 26, 6, 13, '#7a4b2a'); p(12, 26, 2, 13, '#8f5d36'); p(16, 26, 2, 13, '#5f3a20'); p(10, 37, 10, 2, '#6a4224');
-    disc(p, 15, 15, 13, '#d9708f'); disc(p, 10, 13, 8, '#ec8fab'); disc(p, 20, 12, 8, '#ec8fab'); disc(p, 15, 19, 9, '#e07d9b');
-    disc(p, 11, 10, 5, '#f7b6c9'); disc(p, 19, 8, 4, '#f7b6c9'); disc(p, 9, 8, 2, '#ffe0ea');
-  });
-  SPR.pine = sprite(22, 40, p => {
-    p(9, 32, 4, 8, '#6a4224');
-    for (let i = 0; i < 3; i++) { const top = 2 + i * 9; for (let r = 0; r < 14; r++) { const w = Math.floor(r * 0.72) + 1; p(11 - w, top + r, w * 2, 1, r % 4 === 3 ? '#245c34' : '#2f7444'); p(11 - w, top + r, 1, 1, '#3f8a52'); } }
-  });
-  const oakSpr = heart => sprite(42, 52, p => {
-    p(16, 32, 10, 19, '#74472a'); p(16, 32, 3, 19, '#8a5a36'); p(23, 32, 3, 19, '#5a3620'); p(12, 48, 18, 3, '#64401f');
-    if (heart) p(19, 39, 2, 1, '#4a2a16'); p(22, 39, 2, 1, '#4a2a16'); p(18, 40, 7, 1, '#4a2a16'); p(19, 41, 5, 1, '#4a2a16'); p(20, 42, 3, 1, '#4a2a16'); p(21, 43, 1, 1, '#4a2a16');
-    disc(p, 21, 18, 17, '#2c7136'); disc(p, 13, 17, 11, '#3a8a40'); disc(p, 29, 16, 11, '#3a8a40'); disc(p, 21, 25, 12, '#357f3c');
-    disc(p, 14, 12, 6, '#56a849'); disc(p, 27, 10, 6, '#56a849'); disc(p, 12, 10, 3, '#86cf6a'); disc(p, 26, 8, 2, '#86cf6a');
-  });
-  SPR.oak = oakSpr(true); SPR.swingTree = oakSpr(false);
-  SPR.pickFlower = ['#ff6f96', '#ffd34a', '#b48cff', '#ffffff', '#ff9a4a'].map(c => sprite(7, 10, p => {
-    p(3, 4, 1, 6, '#3f9444'); p(1, 6, 2, 1, '#4fae4a'); p(4, 7, 2, 1, '#4fae4a');
-    p(2, 0, 3, 1, c); p(1, 1, 5, 2, c); p(2, 3, 3, 1, c); p(3, 1, 1, 2, '#ffe27a');
-  }, '#2b5a24'));
-  SPR.jar = sprite(8, 11, p => {
-    p(1, 0, 6, 2, '#a8703f'); p(1, 1, 6, 1, '#8a5a32');
-    p(0, 2, 8, 9, '#a9d3dc'); p(1, 3, 6, 7, '#d4eef2'); p(1, 3, 1, 5, '#ffffff');
-  });
-
-  // House (day and night versions)
-  const house = night => sprite(80, 82, p => {
-    p(4, 40, 72, 38, '#c98d5a');
-    for (let y = 44; y < 78; y += 5) p(4, y, 72, 1, '#a8703f');
-    p(4, 40, 2, 38, '#a8703f'); p(74, 40, 2, 38, '#a8703f');
-    p(2, 76, 76, 6, '#9a8f84'); for (let x = 4; x < 78; x += 8) p(x, 78, 1, 4, '#7d736a'); p(2, 79, 76, 1, '#7d736a');
-    p(58, 0, 8, 16, '#9a5a44'); p(57, 0, 10, 2, '#6a3a2a'); p(58, 6, 8, 1, '#7a4434'); p(58, 11, 8, 1, '#7a4434');
-    p(0, 8, 80, 34, '#b44a3a');
-    for (let y = 12; y < 42; y += 5) { p(0, y, 80, 1, '#8e3529'); for (let x = (y % 10 ? 0 : 5); x < 80; x += 10) p(x, y - 4, 1, 4, '#9c3d30'); }
-    p(2, 6, 76, 3, '#7e2e24'); p(0, 40, 80, 2, '#6e2a20');
-    const glass = night ? '#ffd96b' : '#9fd3e8', glass2 = night ? '#ffe9a6' : '#c9ecf7';
-    for (const wx of [12, 54]) {
-      p(wx - 1, 49, 16, 15, '#6b3f1f'); p(wx, 50, 14, 13, glass); p(wx + 1, 51, 4, 3, glass2);
-      p(wx + 6, 50, 2, 13, '#6b3f1f'); p(wx, 55, 14, 2, '#6b3f1f');
-      p(wx - 2, 64, 18, 4, '#7a4b2a');
-      [[0, '#ff7a9c'], [4, '#ffd34a'], [8, '#ff7a9c'], [12, '#b48cff']].forEach(([fx, c]) => { p(wx + fx, 62, 2, 2, c); p(wx + fx + 1, 63, 1, 1, '#3f9444'); });
-    }
-    p(31, 51, 18, 27, '#4e2c16'); p(32, 52, 16, 26, '#86502a');
-    for (let x = 35; x < 48; x += 4) p(x, 52, 1, 26, '#6e3f20');
-    p(44, 66, 2, 2, '#f0c040');
-    p(36, 44, 8, 5, '#f7e6bf'); p(37, 45, 6, 1, '#b44a3a'); p(37, 47, 4, 1, '#b44a3a');
-  });
-  SPR.houseDay = house(false); SPR.houseNight = house(true);
-
-  SPR.mailbox = up => sprite(11, 16, p => {
-    p(4, 6, 2, 10, '#7a4b2a');
-    p(0, 1, 8, 6, '#4a7fb5'); p(1, 0, 6, 1, '#4a7fb5'); p(0, 5, 8, 1, '#3a6694'); p(1, 2, 2, 2, '#2b4a6e');
-    if (up) { p(8, 0, 1, 6, '#777777'); p(9, 0, 2, 2, '#e0443a'); } else { p(8, 4, 3, 1, '#e0443a'); }
-  });
-  SPR.lamp = on => sprite(8, 28, p => {
-    p(3, 8, 2, 18, '#3a3a44'); p(2, 26, 4, 2, '#3a3a44');
-    p(0, 1, 8, 1, '#3a3a44'); p(1, 2, 6, 6, '#3a3a44'); p(2, 3, 4, 4, on ? '#ffe680' : '#e8e0c0'); p(3, 0, 2, 1, '#3a3a44');
-  });
-  SPR.lampOn = SPR.lamp(true); SPR.lampOff = SPR.lamp(false);
-  SPR.sign = sprite(16, 15, p => {
-    p(3, 8, 2, 7, '#7a4b2a'); p(11, 8, 2, 7, '#7a4b2a');
-    p(0, 1, 16, 8, '#c08a54'); p(0, 1, 16, 1, '#d9a56c'); p(0, 8, 16, 1, '#9a6a3c');
-    p(3, 3, 3, 1, '#5a3418'); p(7, 3, 6, 1, '#5a3418'); p(3, 5, 7, 1, '#5a3418'); p(11, 5, 2, 1, '#e0443a');
-  });
-  SPR.bush = sprite(16, 12, p => {
-    disc(p, 8, 6, 6, '#357f3c'); disc(p, 5, 5, 4, '#45994a'); disc(p, 11, 5, 4, '#45994a'); disc(p, 6, 3, 2, '#6cbf5a');
-    [[4, 7], [9, 4], [12, 8], [7, 9]].forEach(([x, y]) => p(x, y, 1, 1, '#ff7a9c'));
-  });
-  SPR.rock = sprite(12, 8, p => { p(1, 2, 10, 6, '#8d8f96'); p(2, 1, 7, 1, '#a7a9b0'); p(2, 2, 5, 2, '#b8bac0'); p(1, 7, 10, 1, '#6e7078'); });
-  SPR.basket = sprite(12, 10, p => {
-    p(2, 0, 8, 1, '#8a5a32'); p(1, 1, 1, 3, '#8a5a32'); p(10, 1, 1, 3, '#8a5a32');
-    p(0, 4, 12, 6, '#c99a5a'); for (let x = 1; x < 12; x += 3) p(x, 4, 1, 6, '#a87a3c'); p(0, 6, 12, 1, '#a87a3c');
-    p(2, 3, 8, 2, '#e0443a'); p(3, 3, 2, 1, '#ffffff'); p(7, 4, 2, 1, '#ffffff');
-  });
-  SPR.bottle = sprite(6, 10, p => {
-    p(2, 0, 2, 2, '#a8703f'); p(2, 2, 2, 2, '#8fd0c0'); p(0, 4, 6, 6, '#8fd0c0'); p(1, 5, 1, 3, '#d9f2ec'); p(2, 6, 3, 3, '#f7e6bf');
-  });
-  SPR.digSpot = sprite(12, 6, p => { p(1, 1, 10, 4, '#7a5030'); p(3, 0, 6, 1, '#7a5030'); p(2, 2, 2, 1, '#93633d'); p(7, 3, 2, 1, '#93633d'); p(5, 1, 1, 1, '#93633d'); }, null);
-  SPR.hole = sprite(12, 6, p => { p(1, 1, 10, 4, '#7a5030'); p(3, 0, 6, 1, '#7a5030'); p(3, 2, 6, 2, '#3e2614'); }, null);
-  SPR.blanket = sprite(44, 26, p => {
-    for (let y = 0; y < 26; y++) for (let x = 0; x < 44; x++) {
-      const c = ((x >> 2) + (y >> 2)) % 2 ? '#e8576e' : '#fff3e4';
-      p(x, y, 1, 1, ((x >> 2) % 2 && (y >> 2) % 2) ? '#f2a0ae' : c);
-    }
-  });
-
-  // Fence pieces by neighbour mask (1=left, 2=right, 4=up, 8=down)
-  SPR.fence = {};
-  for (let m = 0; m < 16; m++) SPR.fence[m] = sprite(16, 14, p => {
-    const rail = '#c99a5a', post = '#9a6a3c', top = '#d9b07a';
-    if (m & 1) { p(0, 4, 8, 2, rail); p(0, 9, 8, 2, rail); }
-    if (m & 2) { p(8, 4, 8, 2, rail); p(8, 9, 8, 2, rail); }
-    if (m & 4) p(7, 0, 2, 4, rail);
-    if (m & 8) p(7, 12, 2, 2, rail);
-    p(6, 2, 4, 12, post); p(6, 2, 4, 1, top);
-  });
-
-  SPR.flowers = ['#ff7a9c', '#ffd34a', '#b48cff', '#ffffff', '#7ac8ff'].map(c => sprite(5, 5, p => { p(1, 0, 1, 1, c); p(0, 1, 1, 1, c); p(2, 1, 1, 1, c); p(1, 2, 1, 1, c); p(1, 1, 1, 1, '#ffe27a'); p(3, 3, 1, 2, '#3f9444'); }, null));
-
   // Interior
+  SPR.fireplace = sprite(32, 40, p => {
+    p(4, 0, 24, 21, '#b5654a'); for (let y = 1; y < 21; y += 4) for (let x = 4 + ((y >> 2) % 2) * 3; x < 28; x += 6) p(x, y, 5, 3, '#c97a5c');
+    p(0, 20, 32, 4, '#7a4524'); p(0, 20, 32, 1, '#a0643a');
+    p(2, 24, 28, 14, '#8d8f96'); p(2, 24, 28, 1, '#b8bac0'); for (let x = 3; x < 30; x += 5) p(x, 30, 1, 1, '#6e7078');
+    p(7, 27, 18, 11, '#2a1a14'); p(8, 28, 16, 10, '#140b08');
+    p(0, 37, 32, 3, '#6e7078'); p(0, 37, 32, 1, '#9a9ca4');
+    p(10, 34, 12, 3, '#6b4426'); p(12, 33, 8, 2, '#8a5a32');
+    p(4, 17, 2, 3, '#fff3d6'); p(4, 16, 2, 1, '#ffcf5a'); p(24, 15, 5, 5, '#7a4a26'); p(25, 16, 3, 3, '#f2b3c4');
+  });
+  SPR.windowSeat = sprite(26, 12, p => {
+    p(0, 4, 26, 8, '#8a5a32'); p(0, 4, 26, 1, '#a87444');
+    p(1, 1, 24, 4, '#7fa8c9'); p(1, 1, 24, 1, '#a9c8e0');
+    p(2, 0, 7, 4, '#f2b3c4'); p(3, 1, 5, 1, '#ffd0dc'); p(17, 0, 7, 4, '#f6dca0'); p(18, 1, 5, 1, '#fff0c8');
+    for (let x = 2; x < 25; x += 6) p(x, 7, 3, 3, '#6e4426');
+  });
+  SPR.bookshelf = sprite(24, 34, p => {
+    p(0, 0, 24, 34, '#7a4524'); p(1, 1, 22, 31, '#4a2c18');
+    const cols = ['#c75b78', '#5b7fbf', '#e8c07a', '#6b9a4a', '#b48cff', '#e0443a', '#f2b3c4', '#7fc8c0'];
+    [2, 12, 22].forEach((sy, r) => {
+      let x = 2, i = r * 3;
+      while (x < 21) { const w = 2 + (i % 2), h = 6 + ((i * 7) % 3); if (x + w > 22) break; p(x, sy + 9 - h, w, h, cols[i % cols.length]); p(x, sy + 9 - h, w, 1, '#ffffff22'); x += w + (i % 4 === 1 ? 1 : 0); i++; }
+      p(1, sy + 9, 22, 1, '#8a5a32');
+    });
+    p(1, 32, 22, 2, '#5e3820');
+  });
+  SPR.recordPlayer = sprite(20, 18, p => {
+    p(1, 8, 18, 3, '#a8703f'); p(1, 8, 18, 1, '#c08a54'); p(3, 11, 2, 7, '#7a4524'); p(15, 11, 2, 7, '#7a4524');
+    p(2, 3, 16, 6, '#c99a5a'); p(2, 3, 16, 1, '#d9b07a'); p(4, 3, 9, 5, '#1f1a18'); p(5, 4, 7, 3, '#2e2622'); p(7, 5, 3, 1, '#e0443a');
+    p(15, 3, 1, 4, '#d0d0d8'); p(13, 6, 3, 1, '#d0d0d8');
+  });
+  SPR.armchair = sprite(18, 18, p => {
+    p(2, 0, 14, 10, '#4f7d6a'); p(3, 1, 12, 8, '#5e9480'); p(0, 6, 4, 10, '#4f7d6a'); p(14, 6, 4, 10, '#4f7d6a');
+    p(1, 6, 2, 1, '#6aa58e'); p(15, 6, 2, 1, '#6aa58e'); p(3, 9, 12, 5, '#6aa58e'); p(3, 9, 12, 1, '#86bfa6');
+    p(1, 16, 2, 2, '#5e3820'); p(15, 16, 2, 2, '#5e3820'); p(6, 3, 6, 4, '#f6dca0'); p(7, 4, 4, 2, '#fff0c8');
+  });
+  SPR.floorLamp = sprite(10, 30, p => { p(4, 8, 2, 20, '#3a3a44'); p(2, 28, 6, 2, '#3a3a44'); p(1, 0, 8, 2, '#e8c07a'); p(0, 2, 10, 6, '#f6dca0'); p(0, 7, 10, 1, '#d9b07a'); });
+  SPR.usFrame = sprite(14, 12, p => {
+    p(0, 0, 14, 12, '#7a4a26'); p(1, 1, 12, 10, '#fff4e4');
+    p(4, 3, 2, 1, '#e0445e'); p(8, 3, 2, 1, '#e0445e'); p(3, 4, 8, 2, '#e0445e'); p(4, 6, 6, 1, '#e0445e'); p(5, 7, 4, 1, '#e0445e'); p(6, 8, 2, 1, '#e0445e');
+  });
+  SPR.mug = sprite(5, 5, p => { p(0, 1, 4, 4, '#f4f1ea'); p(4, 2, 1, 2, '#f4f1ea'); p(1, 1, 2, 1, '#7a4a2a'); }, '#5a3a2a');
   SPR.bed = sprite(16, 30, p => {
     p(0, 0, 16, 6, '#7a4524'); p(1, 1, 14, 4, '#93582f');
     p(1, 6, 14, 22, '#fff4e4'); p(2, 7, 12, 5, '#ffffff'); p(2, 11, 12, 1, '#e4dccf');
@@ -501,14 +409,6 @@ function buildSprites() {
   const meSpr = (wave, flowers) => fromRows(flowers ? (wave ? ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwyypCCCCC.C.', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'] : ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwyypCCCCC...', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....']) : (wave ? HIM_WAVE : HIM), PAL_HIM, '#1b1620');
   SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
-  SPR.windowIn = night => sprite(16, 14, p => {
-    p(0, 0, 16, 14, '#fff4e4'); p(2, 2, 12, 10, night ? '#1f2752' : '#9fd3e8');
-    if (night) { p(4, 4, 1, 1, '#fff'); p(10, 3, 1, 1, '#fff'); p(8, 8, 1, 1, '#fff'); p(11, 6, 2, 2, '#fff3b0'); }
-    else { p(3, 8, 11, 4, '#7cc55a'); p(10, 3, 2, 2, '#ffe680'); }
-    p(7, 2, 2, 10, '#fff4e4'); p(2, 6, 12, 2, '#fff4e4');
-    p(0, 12, 16, 2, '#c99a5a');
-  });
-  SPR.windowDay = SPR.windowIn(false); SPR.windowNight = SPR.windowIn(true);
   SPR.photoFrame = (img) => sprite(14, 12, (p, x) => {
     p(0, 0, 14, 12, '#7a4a26'); p(1, 1, 12, 10, '#9a6a3c');
     if (img) { x.imageSmoothingEnabled = true; x.drawImage(img, 3, 3, 10, 8); }
@@ -524,319 +424,153 @@ function bakeShadow(g, cx, cy, rx, ry) {
   for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(1 - (y * y) / (ry * ry))); g.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1); }
 }
 
-function buildFarm() {
-  const W = 34, H = 26, PW = W * TS, PH = H * TS;
-  const m = { name: 'farm', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H) };
-  const S = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) m.solid[y * W + x] = 1; };
-  const rnd = mulberry32(1234);
-
-  const path = new Set(); const P = (x, y) => path.add(x + ',' + y);
-  for (let y = 8; y <= 15; y++) P(7, y);
-  for (let x = 3; x <= 31; x++) P(x, 13);
-  for (let y = 14; y <= 19; y++) P(26, y);
-  const isPath = (tx, ty) => path.has(tx + ',' + ty);
-
-  const pond = { cx: 368, cy: 120, rx: 84, ry: 56 };
-  m.pond = pond;
-  m.pondD = (x, y) => ((x - pond.cx) / pond.rx) ** 2 + ((y - pond.cy) / pond.ry) ** 2;
-  m.water = (x, y) => m.pondD(x, y) < 0.96;
-
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 1 || x >= W - 1 || y < 2 || y >= H - 1) S(x, y);
-  for (let y = 3; y <= 7; y++) for (let x = 5; x <= 9; x++) if (!(x === 7 && y === 7)) S(x, y);
-  m.door = { x: 7 * TS + 2, y: 7 * TS, w: 12, h: 16 };
-
-  const fence = new Set(); const F = (x, y) => fence.add(x + ',' + y);
-  for (let x = 2; x <= 10; x++) { if (x !== 7) F(x, 16); F(x, 23); }
-  for (let y = 16; y <= 23; y++) { F(2, y); F(10, y); }
-  const pen = { x0: 3 * TS + 4, y0: 17 * TS + 6, x1: 10 * TS - 4, y1: 23 * TS - 2 };
-  m.pen = pen;
-  const isPen = (tx, ty) => tx >= 3 && tx <= 9 && ty >= 17 && ty <= 22;
-
-  // ---- ground pixels
-  const ground = makeCanvas(PW, PH), g = ground.getContext('2d');
-  const img = g.createImageData(PW, PH), d = img.data;
-  const grassCols = ['#78c850', '#72c24b', '#7ccd55'].map(hexToRgb);
-  const C = c => hexToRgb(c);
-  const pal = {
-    blade: C('#5ea83e'), light: C('#97da6c'), dirt: C('#c9a068'), dirt2: C('#b88f58'), dirt3: C('#d8b47c'), edge: C('#8fb04a'),
-    deep: C('#3b86c4'), mid: C('#4b9ad6'), shallow: C('#62b0e2'), foam: C('#a9dcf5'), wet: C('#bfa772'), sand: C('#dcc690'),
-    pen: C('#a9b85a'), hay: C('#d9c060'), border: C('#5aa63e'),
-  };
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-    const tx = x >> 4, ty = y >> 4, i = (y * PW + x) * 4, r = rnd();
-    let col;
-    const pd = m.pondD(x + 0.5, y + 0.5);
-    if (pd < 1) {
-      col = pd < 0.3 ? pal.deep : pd < 0.7 ? pal.mid : pd < 0.9 ? pal.shallow : pal.foam;
-    } else if (pd < 1.17) {
-      col = pd < 1.07 ? pal.wet : pal.sand;
-      if (r < 0.08) col = pal.dirt3;
-    } else if (isPath(tx, ty)) {
-      col = r < 0.12 ? pal.dirt2 : r < 0.2 ? pal.dirt3 : pal.dirt;
-      const lx = x & 15, ly = y & 15;
-      if ((lx < 2 && !isPath(tx - 1, ty)) || (lx > 13 && !isPath(tx + 1, ty)) || (ly < 2 && !isPath(tx, ty - 1)) || (ly > 13 && !isPath(tx, ty + 1))) {
-        if (r < 0.6) col = pal.edge;
-      }
-    } else {
-      col = grassCols[(((x * 7 + y * 13) >> 3) + (r < 0.5 ? 0 : 1)) % 3];
-      if (r < 0.05) col = pal.blade; else if (r < 0.08) col = pal.light;
-      if (isPen(tx, ty)) { col = r < 0.4 ? pal.pen : col; if (r > 0.985) col = pal.hay; }
-      if (m.solid[ty * W + tx] && (tx < 1 || tx >= W - 1 || ty < 2 || ty >= H - 1) && r < 0.4) col = pal.border;
-    }
-    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  // grass tufts
-  for (let k = 0; k < 260; k++) {
-    const x = Math.floor(rnd() * PW), y = Math.floor(rnd() * PH), tx = x >> 4, ty = y >> 4;
-    if (isPath(tx, ty) || m.pondD(x, y) < 1.3) continue;
-    g.fillStyle = '#5ea83e'; g.fillRect(x, y, 1, 3); g.fillRect(x - 2, y + 1, 1, 2); g.fillRect(x + 2, y + 1, 1, 2);
-  }
-  // wildflower patch where a garden might be
-  m.decor = [];
-  for (let k = 0; k < 26; k++) { const x = 11 * TS + Math.floor(rnd() * 58), y = 3 * TS + 6 + Math.floor(rnd() * 50); g.drawImage(SPR.flowers[k % SPR.flowers.length], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 }); }
-  // flowers
-  for (let k = 0; k < 110; k++) {
-    const tx = 1 + Math.floor(rnd() * (W - 2)), ty = 2 + Math.floor(rnd() * (H - 3));
-    if (isPath(tx, ty) || m.solid[ty * W + tx] || fence.has(tx + ',' + ty) || isPen(tx, ty)) continue;
-    if (tx >= 11 && tx <= 14 && ty >= 3 && ty <= 6) continue;
-    const x = tx * TS + Math.floor(rnd() * 11), y = ty * TS + Math.floor(rnd() * 11);
-    if (m.pondD(x, y) < 1.35) continue;
-    if (tx >= 24 && tx <= 28 && ty >= 19 && ty <= 22) continue;
-    g.drawImage(SPR.flowers[Math.floor(rnd() * SPR.flowers.length)], x, y); m.decor.push({ x: x + 3, y: y + 5, t: 0 });
-  }
-  // lily pads
-  [[330, 100], [400, 140], [352, 150], [420, 96]].forEach(([x, y]) => { g.fillStyle = '#3f9a4a'; g.fillRect(x, y, 6, 4); g.fillRect(x + 1, y - 1, 4, 6); g.fillStyle = '#4b9ad6'; g.fillRect(x + 3, y + 1, 3, 1); });
-  g.fillStyle = '#ff9fc0'; g.fillRect(401, 139, 2, 2);
-  // hay in the pen
-  g.fillStyle = '#e0c868'; g.fillRect(4 * TS, 21 * TS + 4, 20, 8); g.fillStyle = '#c8ac48'; g.fillRect(4 * TS, 21 * TS + 9, 20, 3);
-  // stepping stones to the blanket and doormat
-  g.fillStyle = '#a0703e'; g.fillRect(7 * TS + 3, 8 * TS + 1, 10, 5);
-
-  m.ground = ground;
-  const O = o => { m.objects.push(o); return o; };
-
-  // ---- trees
-  const trees = [];
-  for (let x = -6; x < PW + 10; x += 20 + Math.floor(rnd() * 6)) trees.push({ cx: x, base: 14 + Math.floor(rnd() * 4), kind: rnd() < 0.35 ? 'pine' : 'round' });
-  for (let x = 4; x < PW; x += 22 + Math.floor(rnd() * 6)) trees.push({ cx: x, base: 30 + Math.floor(rnd() * 3), kind: rnd() < 0.35 ? 'pine' : 'round' });
-  for (let x = -4; x < PW + 10; x += 20 + Math.floor(rnd() * 6)) trees.push({ cx: x, base: PH + 8 + Math.floor(rnd() * 4), kind: rnd() < 0.35 ? 'pine' : 'round' });
-  for (let y = 44; y < PH; y += 18 + Math.floor(rnd() * 6)) {
-    trees.push({ cx: 4 + Math.floor(rnd() * 5), base: y, kind: rnd() < 0.35 ? 'pine' : 'round' });
-    trees.push({ cx: PW - 4 - Math.floor(rnd() * 5), base: y, kind: rnd() < 0.35 ? 'pine' : 'round' });
-  }
-  const inner = [[14, 18, 'fruit'], [13, 10, 'blossom'], [31, 8, 'pine'], [2, 10, 'round'], [15, 3, 'pine'], [22, 17, 'blossom'], [12, 21, 'fruit2'], [30, 22, 'pine'], [17, 24, 'round']];
-  for (const [tx, ty, kind] of inner) trees.push({ cx: tx * TS + 8, base: ty * TS + 14, kind, solid: true });
-  const treeSpr = { round: SPR.treeRound(null), fruit: SPR.treeRound('#e0483e'), fruit2: SPR.treeRound('#ffb03a'), blossom: SPR.treeBlossom, pine: SPR.pine };
-  for (const t of trees) {
-    const spr = treeSpr[t.kind], w = spr.width - 2, h = spr.height - 2;
-    bakeShadow(g, t.cx, t.base - 1, 11, 4);
-    O({ spr, x: t.cx - w / 2, y: t.base - h, base: t.base, solid: t.solid ? { x: t.cx - 5, y: t.base - 7, w: 10, h: 7 } : null });
-  }
-  // the old oak (note 3)
-  const oak = { cx: 30 * TS + 8, base: 16 * TS + 14 };
-  bakeShadow(g, oak.cx, oak.base - 1, 16, 5);
-  O({ spr: SPR.oak, x: oak.cx - 21, y: oak.base - 52, base: oak.base, solid: { x: oak.cx - 8, y: oak.base - 8, w: 16, h: 8 },
-      ix: oak.cx, iy: oak.base - 2, ir: 12, mx: oak.cx, my: oak.base - 20, label: 'Look',
-      onInteract: () => say(['There\'s a little heart carved into the old oak.']) });
-  const digX = oak.cx, digY = oak.base + 12;
-  O({ flat: true, getSpr: () => save.found.tree ? SPR.hole : SPR.digSpot, x: digX - 6, y: digY - 3, base: digY,
-      ix: digX, iy: digY, ir: 12, mx: digX, my: digY - 10, label: () => save.found.tree ? 'Look' : 'Dig', sparkle: () => !save.found.tree,
-      onInteract: async () => {
-        if (save.found.tree) return say('Just a little hole now. You kept the note safe.');
-        await say(['The ground under the old oak looks freshly dug...', 'You dig a little and find something!']);
-        await findNote('tree');
-      } });
-
-  // ---- house
-  bakeShadow(g, 7.5 * TS, 8 * TS + 1, 42, 4);
-  const house = O({ getSpr: () => (game.dark > 0.35 ? SPR.houseNight : SPR.houseDay), x: 5 * TS, y: 8 * TS - 82, base: 8 * TS - 1 });
-  m.house = house;
-  m.windows = [[5 * TS + 19, 8 * TS - 82 + 56], [5 * TS + 61, 8 * TS - 82 + 56]];
-  m.chimney = [5 * TS + 62, 8 * TS - 82];
-
-  // mailbox (note 1)
-  const mbx = 8 * TS + 9, mby = 9 * TS + 2;
-  O({ getSpr: () => save.found.mailbox ? SPR.mbDown : SPR.mbUp, x: mbx - 5, y: mby - 16, base: mby, solid: { x: mbx - 3, y: mby - 4, w: 6, h: 4 },
-      ix: mbx, iy: mby - 4, ir: 12, mx: mbx - 1, my: mby - 22, label: 'Open', sparkle: () => !save.found.mailbox,
-      onInteract: async () => {
-        if (save.found.mailbox) return say('The mailbox is empty now.');
-        await say('The little red flag is up. There\'s a letter inside!');
-        await findNote('mailbox');
-      } });
-  SPR.mbUp = SPR.mailbox(true); SPR.mbDown = SPR.mailbox(false);
-
-  // sign
-  const sgx = 5 * TS + 8, sgy = 10 * TS + 2;
-  O({ spr: SPR.sign, x: sgx - 8, y: sgy - 15, base: sgy, solid: { x: sgx - 7, y: sgy - 5, w: 14, h: 5 },
-      ix: sgx, iy: sgy - 3, ir: 12, mx: sgx, my: sgy - 22, label: 'Read',
-      onInteract: () => say([`"${CONFIG.name}'s Little Farm"`, `Population: you, ${CONFIG.petName}, three chickens, some very hungry ducks, and someone else hiding around here...`]) });
-
-  // lamps
-  m.lamps = [];
-  for (const [lx, ly] of [[8 * TS + 12, 12 * TS + 14], [19 * TS + 8, 14 * TS + 12], [28 * TS + 8, 12 * TS + 14], [25 * TS + 2, 19 * TS + 12]]) {
-    m.lamps.push([lx, ly - 23]);
-    O({ getSpr: () => game.dark > 0.25 ? SPR.lampOn : SPR.lampOff, x: lx - 4, y: ly - 28, base: ly, solid: { x: lx - 3, y: ly - 4, w: 6, h: 4 } });
-  }
-
-  // bushes and rocks
-  for (const [tx, ty] of [[11, 9], [3, 12], [24, 15], [29, 19], [13, 15], [16, 11]]) {
-    const x = tx * TS + 8, y = ty * TS + 13;
-    O({ spr: SPR.bush, x: x - 8, y: y - 12, base: y, solid: { x: x - 6, y: y - 6, w: 12, h: 6 } });
-  }
-  for (const [tx, ty] of [[20, 12], [28, 14], [12, 17], [18, 18]]) {
-    const x = tx * TS + 8, y = ty * TS + 12;
-    O({ spr: SPR.rock, x: x - 6, y: y - 8, base: y, solid: { x: x - 5, y: y - 5, w: 10, h: 5 } });
-  }
-
-  // swing tree
-  const swT = { cx: 19 * TS + 8, base: 21 * TS + 14 };
-  bakeShadow(g, swT.cx, swT.base - 1, 16, 5);
-  O({ spr: SPR.swingTree, x: swT.cx - 21, y: swT.base - 52, base: swT.base, solid: { x: swT.cx - 7, y: swT.base - 8, w: 14, h: 8 } });
-  const swX = swT.cx + 15, swY = swT.base + 4;
-  m.swing = { x: swX, y: swY };
-  O({ x: swX - 10, y: swY - 30, base: swY + 2, draw: drawSwing, ix: swX, iy: swY - 2, ir: 12, mx: swX, my: swY - 32, label: 'Swing', onInteract: startSwing });
-
-  // wind chimes by the house
-  const chX = 174, chY = 132;
-  m.chime = { x: chX, y: chY };
-  bakeShadow(g, chX, chY, 5, 2);
-  O({ x: chX - 14, y: chY - 34, base: chY, draw: drawChime, solid: { x: chX - 2, y: chY - 3, w: 4, h: 3 },
-      ix: chX - 6, iy: chY - 14, ir: 14, mx: chX - 7, my: chY - 40, label: 'Chimes', onInteract: ringChime });
-
-  // campfire with log seats
-  const cfx = 236, cfy = 96;
-  m.campfire = { x: cfx, y: cfy };
-  g.fillStyle = 'rgba(110,78,48,0.55)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 20, 9, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(90,62,38,0.5)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 13, 6, 0, 0, Math.PI * 2); g.fill();
-  O({ x: cfx - 10, y: cfy - 20, base: cfy, draw: drawCampfire, solid: { x: cfx - 8, y: cfy - 5, w: 16, h: 6 },
-      ix: cfx, iy: cfy - 3, ir: 14, mx: cfx, my: cfy - 26, label: 'Campfire', onInteract: campfireInteract });
-  for (const [lx, ly] of [[cfx - 26, cfy + 2], [cfx + 26, cfy + 2], [cfx, cfy + 20]]) {
-    bakeShadow(g, lx, ly, 8, 2);
-    O({ spr: SPR.logSeat, x: lx - 8, y: ly - 7, base: ly, solid: { x: lx - 7, y: ly - 4, w: 14, h: 4 } });
-  }
-
-  // flowers to pick
-  {
-    const R = mulberry32(909), spots = [];
-    let guard = 0;
-    while (spots.length < 16 && guard++ < 2000) {
-      const x = 24 + Math.floor(R() * (PW - 48)), y = 44 + Math.floor(R() * (PH - 70)), tx = x >> 4, ty = y >> 4;
-      if (isPath(tx, ty) || m.solid[ty * W + tx] || isPen(tx, ty) || m.pondD(x, y) < 1.5) continue;
-      if (tx >= 3 && tx <= 11 && ty >= 2 && ty <= 10) continue;
-      if (tx >= 23 && tx <= 29 && ty >= 18 && ty <= 23) continue;
-      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - 236, y - 100) < 44 || Math.hypot(x - swX, y - swY) < 30) continue;
-      if (spots.some(([a, b]) => Math.hypot(a - x, b - y) < 40)) continue;
-      spots.push([x, y]);
-    }
-    spots.forEach(([x, y], i) => {
-      const picked = () => game.picked.has(i);
-      O({ getSpr: () => picked() ? null : SPR.pickFlower[i % SPR.pickFlower.length], hidden: picked, x: x - 3, y: y - 10, base: y,
-          ix: x, iy: y - 3, ir: 10, mx: x, my: y - 17, label: 'Pick', onInteract: () => pickFlower(i, x, y) });
-    });
-  }
-
-  // him
-  const meX = 452, meY = 74;
-  m.me = { x: meX, y: meY };
-  bakeShadow(g, meX, meY - 1, 6, 2);
-  O({ draw: () => { const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2; blitChar(save.gaveFlowers ? (w ? SPR.meBWave : SPR.meB) : (w ? SPR.meWave : SPR.me), meX, meY, 10.5, 30); }, x: meX - 8, y: meY - 22, base: meY,
-      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 5, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
-      onInteract: async () => {
-        hearts(meX, meY - 24, 4);
-        if (!save.foundMe) { save.foundMe = true; persist(); await say(CONFIG.me.firstLines); if (!save.bouquet) return; }
-        if (save.bouquet > 0) {
-          const n = save.bouquet; save.bouquet = 0; save.gaveFlowers = (save.gaveFlowers || 0) + n; persist(); updateHud();
-          hearts(meX, meY - 24, 8);
-          return say([`You give him a bouquet of ${n} flower${n > 1 ? 's' : ''}.`, ...CONFIG.me.flowerLines]);
-        }
-        const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
-      } });
-
-  // fence
-  for (const key of fence) {
-    const [tx, ty] = key.split(',').map(Number);
-    S(tx, ty);
-    const mask = (fence.has((tx - 1) + ',' + ty) ? 1 : 0) | (fence.has((tx + 1) + ',' + ty) ? 2 : 0) | (fence.has(tx + ',' + (ty - 1)) ? 4 : 0) | (fence.has(tx + ',' + (ty + 1)) ? 8 : 0);
-    O({ spr: SPR.fence[mask], x: tx * TS, y: ty * TS + 1, base: ty * TS + 14 });
-  }
-
-  // bottle (note 2)
-  const btx = 306, bty = 168;
-  O({ getSpr: () => save.found.bottle ? null : SPR.bottle, x: btx - 3, y: bty - 10, base: bty,
-      ix: btx, iy: bty - 3, ir: 12, mx: btx, my: bty - 18, label: 'Pick up', hidden: () => save.found.bottle, sparkle: () => !save.found.bottle,
-      onInteract: async () => {
-        await say('A bottle washed up on the shore. There\'s a rolled-up note inside!');
-        await findNote('bottle');
-      } });
-
-  // blanket and basket
-  const bkx = 26 * TS + 8, bky = 21 * TS + 2;
-  m.blanket = { x: bkx, y: bky };
-  O({ flat: true, spr: SPR.blanket, x: bkx - 22, y: bky - 13, base: bky,
-      ix: bkx, iy: bky, ir: 22, mx: bkx, my: bky - 22, label: () => game.dark > 0.5 ? 'Stargaze' : 'Sit', onInteract: blanketInteract });
-  O({ spr: SPR.basket, x: bkx + 24, y: bky - 14, base: bky - 4, solid: { x: bkx + 25, y: bky - 8, w: 10, h: 4 },
-      ix: bkx + 30, iy: bky - 8, ir: 10, mx: bkx + 30, my: bky - 22, label: 'Look',
-      onInteract: () => say('A picnic basket packed with snacks. Perfect for stargazing.') });
-
-  // pond shimmer points
-  m.shimmer = [];
-  while (m.shimmer.length < 26) { const x = pond.cx + (rnd() - 0.5) * pond.rx * 2, y = pond.cy + (rnd() - 0.5) * pond.ry * 2; if (m.pondD(x, y) < 0.75) m.shimmer.push({ x, y, ph: rnd() * 6.28 }); }
-  return m;
-}
-
+// The whole game is one cosy house: the main room on top, and his little corner
+// through the doorway below.
+const ROOM_SPLIT = 13 * TS;   // top of the wall between the two rooms
+const HIS_FLOOR = 15 * TS;    // where his room's floor starts
 function buildHouse() {
-  const W = 10, H = 8, PW = W * TS, PH = H * TS;
+  const W = 11, H = 22, PW = W * TS, PH = H * TS;
   const m = { name: 'house', w: W, h: H, outdoor: false, objects: [], solid: new Uint8Array(W * H) };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y <= 1 || x === 0 || x === W - 1 || (y === H - 1 && x !== 5)) m.solid[y * W + x] = 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (y <= 1 || x === 0 || x === W - 1 || y === H - 1) m.solid[y * W + x] = 1;
+    if ((y === 13 || y === 14) && !(x >= 4 && x <= 6)) m.solid[y * W + x] = 1;
+  }
   const ground = makeCanvas(PW, PH), g = ground.getContext('2d');
-  // floor
-  g.fillStyle = '#c08850'; g.fillRect(0, 32, PW, PH - 32);
-  for (let y = 32; y < PH; y += 6) { g.fillStyle = '#a8703f'; g.fillRect(0, y, PW, 1); for (let x = ((y / 6) % 2) * 13; x < PW; x += 26) g.fillRect(x, y, 1, 6); }
-  g.fillStyle = 'rgba(255,240,210,0.15)'; for (let y = 34; y < PH; y += 12) g.fillRect(0, y, PW, 2);
-  // rug
-  g.fillStyle = '#8a3b4f'; g.fillRect(46, 62, 68, 36); g.fillStyle = '#c75b78'; g.fillRect(49, 65, 62, 30);
-  g.fillStyle = '#f2b3c4'; g.fillRect(53, 69, 54, 22); g.fillStyle = '#c75b78';
-  for (let x = 57; x < 104; x += 8) for (let y = 73; y < 88; y += 8) g.fillRect(x, y, 4, 4);
-  // back wall
+  const R = mulberry32(31);
+  const planks = (y0, y1, base, line, shine) => {
+    g.fillStyle = base; g.fillRect(0, y0, PW, y1 - y0);
+    for (let y = y0; y < y1; y += 6) { g.fillStyle = line; g.fillRect(0, y, PW, 1); for (let x = ((y / 6) % 2) * 13; x < PW; x += 26) g.fillRect(x, y, 1, 6); }
+    g.fillStyle = shine; for (let y = y0 + 2; y < y1; y += 12) g.fillRect(0, y, PW, 2);
+  };
+  // floors
+  planks(32, ROOM_SPLIT, '#c08850', '#a8703f', 'rgba(255,240,210,0.15)');
+  planks(HIS_FLOOR, PH, '#a8744a', '#8e5c36', 'rgba(255,230,200,0.12)');
+  // main rug
+  g.fillStyle = '#8a3b4f'; g.fillRect(40, 94, 96, 48); g.fillStyle = '#c75b78'; g.fillRect(43, 97, 90, 42);
+  g.fillStyle = '#f2b3c4'; g.fillRect(47, 101, 82, 34); g.fillStyle = '#c75b78';
+  for (let x = 51; x < 126; x += 8) for (let y = 105; y < 132; y += 8) g.fillRect(x, y, 4, 4);
+  // little rug by the fire
+  g.fillStyle = '#6b4426'; g.fillRect(98, 46, 32, 14); g.fillStyle = '#e8c07a'; g.fillRect(100, 48, 28, 10); g.fillStyle = '#d9a35a'; for (let x = 102; x < 126; x += 4) g.fillRect(x, 50, 2, 6);
+  // his rug (round-ish, teal)
+  for (let y = -18; y <= 18; y++) {
+    const w = Math.round(34 * Math.sqrt(1 - (y * y) / (18.5 * 18.5)));
+    g.fillStyle = Math.abs(y) > 15 || w < 6 ? '#2f6b66' : Math.abs(y) > 11 ? '#4f9a90' : '#7fc8c0'; g.fillRect(88 - w, 288 + y, w * 2, 1);
+  }
+  g.fillStyle = '#4f9a90'; for (let k = 0; k < 6; k++) g.fillRect(70 + k * 6, 287, 3, 2);
+  // main back wall
   g.fillStyle = '#e9d3a8'; g.fillRect(0, 0, PW, 32);
   g.fillStyle = '#e0c690'; for (let x = 0; x < PW; x += 6) g.fillRect(x, 0, 2, 24);
   g.fillStyle = '#a8703f'; g.fillRect(0, 22, PW, 10); g.fillStyle = '#8a5a32'; g.fillRect(0, 22, PW, 2); g.fillRect(0, 31, PW, 1);
   g.fillStyle = '#7a4a26'; g.fillRect(0, 0, PW, 2);
-  // side and bottom walls
-  g.fillStyle = '#5a3418'; g.fillRect(0, 0, 10, PH); g.fillRect(PW - 10, 0, 10, PH);
-  g.fillStyle = '#7a4a26'; g.fillRect(10, 0, 3, PH); g.fillRect(PW - 13, 0, 3, PH);
-  g.fillStyle = '#5a3418'; g.fillRect(0, PH - 10, 80, 10); g.fillRect(96, PH - 10, PW - 96, 10);
-  g.fillStyle = '#7a4a26'; g.fillRect(0, PH - 13, 80, 3); g.fillRect(96, PH - 13, PW - 96, 3);
-  g.fillStyle = '#6a8a4a'; g.fillRect(81, PH - 14, 14, 10); g.fillStyle = '#7fa05a'; g.fillRect(83, PH - 12, 10, 6);
+  // wall between the rooms: its top edge, then its face (his room's back wall)
+  const wallParts = [[0, 64], [112, PW]];
+  for (const [x0, x1] of wallParts) {
+    g.fillStyle = '#5a3418'; g.fillRect(x0, ROOM_SPLIT, x1 - x0, 5);
+    g.fillStyle = '#7a4a26'; g.fillRect(x0, ROOM_SPLIT + 5, x1 - x0, 1);
+    g.fillStyle = '#cfe0c4'; g.fillRect(x0, ROOM_SPLIT + 6, x1 - x0, 20);
+    g.fillStyle = '#bcd2ae'; for (let x = x0; x < x1; x += 8) for (let y = ROOM_SPLIT + 8; y < ROOM_SPLIT + 24; y += 6) g.fillRect(x + ((y >> 1) % 2) * 4, y, 2, 2);
+    g.fillStyle = '#8a5a32'; g.fillRect(x0, ROOM_SPLIT + 25, x1 - x0, 7); g.fillStyle = '#6e4426'; g.fillRect(x0, ROOM_SPLIT + 25, x1 - x0, 1); g.fillRect(x0, HIS_FLOOR - 1, x1 - x0, 1);
+  }
+  // doorway frame
+  g.fillStyle = '#a8744a'; g.fillRect(64, ROOM_SPLIT, 48, 32);
+  g.fillStyle = '#8e5c36'; for (let y = ROOM_SPLIT; y < HIS_FLOOR; y += 6) g.fillRect(64, y, 48, 1);
+  g.fillStyle = '#6e4426'; g.fillRect(62, ROOM_SPLIT, 3, 32); g.fillRect(111, ROOM_SPLIT, 3, 32);
+  g.fillStyle = '#8a5a32'; g.fillRect(63, ROOM_SPLIT, 1, 32); g.fillRect(112, ROOM_SPLIT, 1, 32);
+  // outer walls
+  g.fillStyle = '#5a3418'; g.fillRect(0, 0, 10, PH); g.fillRect(PW - 10, 0, 10, PH); g.fillRect(0, PH - 10, PW, 10);
+  g.fillStyle = '#7a4a26'; g.fillRect(10, 0, 3, PH - 10); g.fillRect(PW - 13, 0, 3, PH - 10); g.fillRect(10, PH - 13, PW - 20, 3);
+  // soft shadows along the walls
+  g.fillStyle = 'rgba(60,30,10,0.18)'; g.fillRect(13, 32, PW - 26, 3); g.fillRect(13, HIS_FLOOR, PW - 26, 3);
   m.ground = ground;
   const O = o => { m.objects.push(o); return o; };
 
-  O({ flat: true, getSpr: () => game.dark > 0.4 ? SPR.windowNight : SPR.windowDay, x: 17, y: 5, base: 20 });
+  // ---- main room ----
+  m.windows = [{ x: 18, y: 5 }, { x: 140, y: 5 }];
+  for (const w of m.windows) O({ x: w.x, y: w.y, base: 21, draw: () => drawWindow(w.x, w.y) });
   m.photoSprites = CONFIG.photos.map(() => SPR.photoFrame(null));
   CONFIG.photos.forEach((ph, i) => {
     if (ph.src) { const im = new Image(); im.onload = () => { m.photoSprites[i] = SPR.photoFrame(im); }; im.src = ph.src; }
-    const cx = [56, 80, 104][i] ?? 56 + i * 24;
-    O({ flat: true, getSpr: () => m.photoSprites[i], x: cx - 7, y: 7, base: 20, ix: cx, iy: 31, ir: 11, mx: cx, my: 2, label: 'Look',
+    const cx = [51, 68, 85][i] ?? 51 + i * 17;
+    O({ flat: true, getSpr: () => m.photoSprites[i], x: cx - 7, y: 7, base: 20, ix: cx, iy: 34, ir: 9, mx: cx, my: 0, label: 'Look',
         onInteract: () => showPhoto(i) });
   });
-  O({ spr: SPR.bed, x: 16, y: 32, base: 62, solid: { x: 16, y: 32, w: 16, h: 30 }, ix: 33, iy: 46, ir: 12, mx: 24, my: 30, label: 'Look', onInteract: bedInteract });
-  O({ spr: SPR.desk, x: 113, y: 28, base: 48, solid: { x: 113, y: 34, w: 30, h: 14 }, ix: 121, iy: 47, ir: 12, mx: 121, my: 22, label: () => save.found.desk ? 'Look' : 'Read',
-      sparkle: () => !save.found.desk,
+  // fireplace
+  m.campfire = { x: 113, y: 36 };
+  O({ x: 97, y: 0, tw: 32, th: 40, base: 40, draw: drawFireplace, solid: { x: 97, y: 28, w: 32, h: 12 },
+      ix: 113, iy: 44, ir: 13, mx: 113, my: 14, label: 'Fireplace', onInteract: campfireInteract });
+  // window seat (the ending happens here)
+  m.seat = { x: 148, y: 44 };
+  O({ spr: SPR.windowSeat, x: 135, y: 32, base: 44, solid: { x: 135, y: 34, w: 26, h: 10 },
+      ix: 148, iy: 47, ir: 13, mx: 148, my: 22, label: () => isNight() ? 'Stargaze' : 'Sit',
+      sparkle: () => allFound() && !save.finalRead && isNight(), onInteract: windowSeatInteract });
+  // wind chimes by the left window
+  m.chime = { x: 40, y: 2 };
+  O({ x: 34, y: 2, tw: 12, th: 24, base: 33, draw: drawChime, ix: 40, iy: 38, ir: 10, mx: 40, my: 22, label: 'Chimes', onInteract: () => ringChime(false) });
+  // bed (note under the pillow)
+  O({ spr: SPR.bed, x: 15, y: 32, base: 62, solid: { x: 15, y: 32, w: 16, h: 30 }, ix: 32, iy: 46, ir: 12, mx: 23, my: 30, label: () => save.found.bed ? 'Look' : 'Look',
+      sparkle: () => !save.found.bed,
+      onInteract: async () => {
+        if (save.found.bed) return say('Your cozy bed. You\'re not sleepy yet.');
+        await say('Your cozy bed. Something is poking out from under the pillow...');
+        await findNote('bed');
+      } });
+  // Betty's bed (note underneath)
+  O({ flat: true, spr: SPR.catBed, x: 34, y: 52, base: 61, ix: 42, iy: 57, ir: 11, mx: 42, my: 44, label: 'Look', sparkle: () => !save.found.catbed,
+      onInteract: async () => {
+        if (save.found.catbed) return say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`);
+        await say(`${CONFIG.petName}'s bed. There's a folded note peeking out from underneath!`);
+        await findNote('catbed');
+      } });
+  // desk with the notes
+  const dx = 16, dy = 150;
+  m.deskLamp = [dx + 27, dy + 2];
+  O({ spr: SPR.desk, x: dx, y: dy, base: dy + 20, solid: { x: dx, y: dy + 6, w: 30, h: 14 }, ix: dx + 8, iy: dy + 19, ir: 12, mx: dx + 8, my: dy - 6,
+      label: () => save.found.desk ? 'Look' : 'Read', sparkle: () => !save.found.desk,
       onInteract: async () => {
         if (save.found.desk) return say('Your desk. The note is safe with you now.');
         await say('There\'s a folded note on the desk with your name on it.');
         await findNote('desk');
       } });
-  O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: 118, y: 31, base: 49 });
-  O({ spr: SPR.nudesNote, x: 126, y: 30, base: 49, ix: 131, iy: 35, ir: 10, mx: 131, my: 11, label: 'Read', tag: 'nudes', priority: true,
+  O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: dx + 5, y: dy + 3, base: dy + 21 });
+  O({ spr: SPR.nudesNote, x: dx + 13, y: dy + 2, base: dy + 21, ix: dx + 18, iy: dy + 7, ir: 9, mx: dx + 18, my: dy - 17, label: 'Read', tag: 'nudes', priority: true,
       onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
-  O({ spr: SPR.jar, x: 36, y: 30, base: 41, solid: { x: 36, y: 35, w: 8, h: 6 }, ix: 40, iy: 38, ir: 11, mx: 40, my: 22, label: 'Look', onInteract: jarInteract });
-  m.jar = [40, 35];
-  O({ spr: SPR.plant, x: 130, y: 78, base: 96, solid: { x: 131, y: 88, w: 10, h: 8 } });
-  O({ flat: true, spr: SPR.catBed, x: 18, y: 98, base: 107, ix: 26, iy: 102, ir: 12, mx: 26, my: 92, label: 'Look',
-      onInteract: () => say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`) });
-  m.deskLamp = [140, 30];
+  O({ spr: SPR.plant, x: 145, y: 186, base: 204, solid: { x: 146, y: 196, w: 10, h: 8 } });
+
+  // ---- his corner ----
+  m.fairy = { y: ROOM_SPLIT + 8 };
+  O({ x: 13, y: ROOM_SPLIT + 6, base: ROOM_SPLIT + 7, draw: drawFairyLights });
+  O({ flat: true, spr: SPR.usFrame, x: 139, y: ROOM_SPLIT + 9, base: ROOM_SPLIT + 21, ix: 146, iy: HIS_FLOOR + 6, ir: 9, mx: 146, my: ROOM_SPLIT + 2, label: 'Look',
+      onInteract: () => say('A little drawing of a heart. He drew it himself, you can tell.') });
+  O({ spr: SPR.bookshelf, x: 16, y: HIS_FLOOR - 26, base: HIS_FLOOR + 8, solid: { x: 16, y: HIS_FLOOR, w: 24, h: 8 },
+      ix: 28, iy: HIS_FLOOR + 12, ir: 12, mx: 28, my: HIS_FLOOR - 34, label: 'Look', sparkle: () => !save.found.shelf,
+      onInteract: async () => {
+        if (save.found.shelf) return say('His bookshelf. A few of these are definitely yours.');
+        await say('His bookshelf. One of the books has a note sticking out of it...');
+        await findNote('shelf');
+      } });
+  O({ spr: SPR.armchair, x: 42, y: HIS_FLOOR - 4, base: HIS_FLOOR + 14, solid: { x: 45, y: HIS_FLOOR + 6, w: 16, h: 8 },
+      ix: 53, iy: HIS_FLOOR + 18, ir: 11, mx: 53, my: HIS_FLOOR - 12, label: 'Look',
+      onInteract: () => say(['His comfy reading chair.', 'There\'s a blanket on it that smells like him.']) });
+  m.floorLamp = [126, HIS_FLOOR - 16];
+  O({ spr: SPR.floorLamp, x: 121, y: HIS_FLOOR - 18, base: HIS_FLOOR + 12, solid: { x: 123, y: HIS_FLOOR + 8, w: 6, h: 4 } });
+  m.record = { x: 146, y: HIS_FLOOR + 2 };
+  O({ spr: SPR.recordPlayer, x: 136, y: HIS_FLOOR - 4, base: HIS_FLOOR + 14, solid: { x: 137, y: HIS_FLOOR + 4, w: 18, h: 10 },
+      ix: 146, iy: HIS_FLOOR + 18, ir: 12, mx: 146, my: HIS_FLOOR - 12, label: 'Play', onInteract: playRecord });
+  O({ spr: SPR.plant, x: 145, y: PH - 34, base: PH - 16, solid: { x: 146, y: PH - 24, w: 10, h: 8 } });
+  // him
+  const meX = 104, meY = HIS_FLOOR + 50;
+  m.me = { x: meX, y: meY };
+  O({ draw: () => {
+        shadow(meX, meY, 10);
+        const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2;
+        blitChar(w ? SPR.meWave : SPR.me, meX, meY, 10.5, 30);
+      }, x: meX - 8, y: meY - 24, tw: 16, th: 24, base: meY,
+      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 5, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
+      onInteract: async () => {
+        hearts(meX, meY - 24, 4);
+        if (!save.foundMe) { save.foundMe = true; persist(); return say(CONFIG.me.firstLines); }
+        const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
+      } });
   return m;
 }
 
@@ -851,7 +585,7 @@ try {
   if (s) save = Object.assign(save, s);
 } catch (e) { }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
-const NOTE_KEYS = ['mailbox', 'bottle', 'tree', 'desk'];
+const NOTE_KEYS = ['bed', 'catbed', 'shelf', 'desk'];
 const foundCount = () => NOTE_KEYS.filter(k => save.found[k]).length;
 const allFound = () => foundCount() === NOTE_KEYS.length;
 
@@ -1065,8 +799,7 @@ const game = {
   map: null, maps: {}, target: null,
   player: { x: 7.5 * TS, y: 10 * TS, dir: 'down', moving: false, anim: 0 },
   cat: { x: 6 * TS, y: 10 * TS, dir: 'right', moving: false, anim: 0, map: 'farm', petT: 0 },
-  chickens: [], ducks: [], particles: [], floats: [], crumbs: [], fireflies: [], guides: [],
-  holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
+  particles: [], floats: [], holding: null,
 };
 window.game = game; window.view = view; // handy for testing
 
@@ -1106,7 +839,7 @@ const Sound = {
 const PENTA = [0, 2, 4, 7, 9];
 function noteFreq(i) { const o = Math.floor(i / 5), n = PENTA[((i % 5) + 5) % 5]; return 392 * Math.pow(2, (o * 12 + n) / 12); }
 
-// Real-time sky: the farm's day follows the real clock on her phone.
+// Real-time sky: the house's day follows the real clock on her phone.
 // Sunrise and sunset shift with the seasons (northern hemisphere).
 function dayOfYear(d) { return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; }
 function realT(d = new Date()) {
@@ -1187,108 +920,113 @@ async function findNote(key) {
     await say('You found a note!');
   } else if (!save.finalRead) {
     const lines = ['That was the last note!'];
-    if (isNight()) lines.push(game.map.outdoor ? 'Look... the fireflies are gathering. Follow them!' : 'The fireflies are gathering outside. Go and follow them!');
+    if (isNight()) lines.push('The window seat looks extra cozy tonight. Go and curl up there.');
     else lines.push('There\'s one more surprise, but it only appears after dark.', 'Tip: tap the sun in the corner to skip to nighttime.');
     await say(lines);
   }
 }
 
-async function blanketInteract() {
+async function windowSeatInteract() {
+  const P = game.player, s = game.map.seat;
   if (!isNight()) {
-    const lines = ['A soft picnic blanket on a little hill.', 'The stars would look lovely from here tonight.'];
+    const lines = ['A cozy window seat with soft cushions.', 'The stars would look lovely from here tonight.'];
     if (allFound() && !save.finalRead) lines.push('Something tells you to come back after dark.');
     return say(lines);
   }
+  P.dir = 'up';
   if (allFound() && !save.finalRead) {
-    await say(['You sit down on the blanket. The fireflies dance around you...', 'Wait. There\'s one more letter tucked under the basket!']);
+    await say(['You curl up on the window seat and look out at the night...', 'Wait. There\'s a letter tucked under the cushion!']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
-    hearts(game.player.x, game.player.y - 22, 6);
+    hearts(s.x, s.y - 22, 6);
     await say('Look up. The stars have something to show you too.');
   } else {
-    await say(['You lie back on the blanket and look up at the sky...', `${moonName()} tonight.`]);
+    await say(['You curl up on the window seat and look out at the sky...', `${moonName()} tonight.`]);
   }
   await openSky();
 }
 
-function pickFlower(i, x, y) {
-  game.picked.add(i);
-  save.bouquet = (save.bouquet || 0) + 1; persist(); updateHud();
-  floatText(x, y - 14, '+1 flower'); Sound.bell(noteFreq(5 + (i % 4)), 0.09);
-  if (!save.pickedOnce) { save.pickedOnce = true; persist(); return say(['You picked a flower.', 'Maybe someone around here would love a bouquet...']); }
+// A window that shows the real sky: day, sunset, night with tonight's moon, and the weather.
+function drawWindow(x, y) {
+  const t = game.t, T = game.time;
+  const sky = t < 0.52 ? '#9fd3e8' : t < 0.6 ? '#f2a46b' : t < 0.92 ? '#1f2752' : '#f6c49a';
+  ctx.fillStyle = '#fff4e4'; ctx.fillRect(x, y, 16, 14);
+  ctx.fillStyle = sky; ctx.fillRect(x + 2, y + 2, 12, 10);
+  if (t >= 0.6 && t < 0.92) {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 3, 1, 1); ctx.fillRect(x + 11, y + 9, 1, 1); ctx.fillRect(x + 4, y + 9, 1, 1);
+    drawMoon(ctx, x + 10.5, y + 5.5, 3, 1, moonPhase());
+  } else if (t < 0.52) {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3 + ((T * 0.6) % 9), y + 4, 4, 1); ctx.fillRect(x + 4 + ((T * 0.6) % 9), y + 3, 2, 1);
+    ctx.fillStyle = '#7cc55a'; ctx.fillRect(x + 2, y + 10, 12, 2);
+  } else { ctx.fillStyle = '#ffe680'; ctx.fillRect(x + 9, y + 7, 3, 2); }
+  if (save.weather === 'rain' && t < 0.6) {
+    ctx.fillStyle = 'rgba(220,235,255,0.8)';
+    for (let i = 0; i < 4; i++) { const yy = (T * 22 + i * 7) % 10; ctx.fillRect(x + 3 + i * 3, y + 2 + yy, 1, 2); }
+  } else if (save.weather === 'snow' && t < 0.6) {
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) { const yy = (T * 5 + i * 3.3) % 10; ctx.fillRect(Math.round(x + 3 + i * 3 + Math.sin(T + i) * 0.8), Math.round(y + 2 + yy), 1, 1); }
+  }
+  ctx.fillStyle = '#fff4e4'; ctx.fillRect(x + 7, y + 2, 2, 10); ctx.fillRect(x + 2, y + 6, 12, 2);
+  ctx.fillStyle = '#f2b3c4'; ctx.fillRect(x - 2, y - 1, 3, 14); ctx.fillRect(x + 15, y - 1, 3, 14);
+  ctx.fillStyle = '#e891a8'; ctx.fillRect(x - 2, y - 1, 1, 14); ctx.fillRect(x + 17, y - 1, 1, 14);
+  ctx.fillStyle = '#c99a5a'; ctx.fillRect(x - 1, y + 13, 18, 2);
 }
-async function jarInteract() {
-  const n = save.jar || 0;
-  if (!n) return say('An empty glass jar. Maybe you could catch some fireflies at night.');
-  const i = await choose(`${n} firefl${n > 1 ? 'ies' : 'y'} glowing softly in the jar.`, ['Let them go', 'Keep them']);
-  if (i !== 0) return;
-  const [jx, jy] = game.map.jar;
-  for (let k = 0; k < n; k++) game.particles.push({ type: 'spark', x: jx + (Math.random() - 0.5) * 4, y: jy, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 25, life: 1.6 + Math.random(), max: 2.4 });
-  save.jar = 0; persist();
-  await say('You open the jar and the fireflies drift away, glowing.');
+
+function drawFairyLights() {
+  const y0 = game.map.fairy.y, T = game.time, night = game.dark;
+  const cols = ['#ffd34a', '#ff8fb0', '#8fd8ff', '#b9f07a', '#ffb36a'];
+  ctx.fillStyle = '#3a4a32';
+  for (let x = 14; x < 162; x++) { const k = ((x - 14) % 37) / 37; ctx.fillRect(x, Math.round(y0 + Math.sin(k * Math.PI) * 4), 1, 1); }
+  for (let i = 0, x = 18; x < 160; x += 9, i++) {
+    const k = ((x - 14) % 37) / 37, y = Math.round(y0 + Math.sin(k * Math.PI) * 4) + 1;
+    const tw = 0.6 + 0.4 * Math.sin(T * 2 + i * 1.7);
+    ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.65 + 0.35 * tw * (0.4 + night * 0.6); ctx.fillRect(x, y, 2, 2); ctx.globalAlpha = 1;
+  }
 }
-function tryCatch(ff) {
-  const P = game.player;
-  if (!game.fireflies.includes(ff)) return;
-  if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) > 32) { floatText(P.x, P.y - 28, 'It got away!'); return; }
-  game.fireflies.splice(game.fireflies.indexOf(ff), 1);
-  for (let k = 0; k < 6; k++) game.particles.push({ type: 'spark', x: ff.x, y: ff.y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5 });
-  save.jar = (save.jar || 0) + 1; persist();
-  floatText(P.x, P.y - 28, 'Caught one!');
-  if (!save.caughtOnce) { save.caughtOnce = true; persist(); game.busy = true; say(['You caught a firefly!', 'It\'s glowing in a jar in your house now.']).then(() => game.busy = false); }
+
+const TUNE = [4, 6, 7, 9, 7, 6, 4, 2, 4, 6, 7, 6, 4, 2, 1, 2];
+async function playRecord() {
+  const r = game.map.record;
+  if (game.recordT > 0) return say('The record is still spinning. \u266A');
+  game.recordT = TUNE.length * 0.34; game.noteT = 0;
+  TUNE.forEach((n, i) => Sound.bell(noteFreq(n), 0.07, i * 0.34, true));
+  hearts(r.x, r.y - 6, 2);
+  if (save.sound === false) floatText(r.x, r.y - 12, 'Turn on \u266A to listen');
+  await say(save.listened ? 'You put his favorite record back on. \u266A' : ['He left one of his favorite records on the player.', 'You give it a spin. \u266A']);
+  save.listened = true; persist();
 }
-function startSwing() {
-  const s = game.map.swing, P = game.player;
-  game.walk = null; game.swing = { t: 0, nextFloat: 1.5 };
-  P.x = s.x; P.y = s.y + 6; P.dir = 'down'; P.moving = false;
-}
-function stopSwing() {
-  const s = game.map.swing;
-  game.swing = null; game.player.y = s.y + 12;
-}
-function drawSwing() {
-  const s = game.map.swing, sw = game.swing, t = sw ? sw.t : game.time * 0.4;
-  const off = Math.sin(t * 2.4) * (sw ? 4 : 0.5), seatY = Math.round(s.y + off), top = s.y - 30;
-  ctx.fillStyle = 'rgba(30,40,20,0.22)'; ctx.fillRect(s.x - 7, s.y + 3, 14, 2);
-  ctx.fillStyle = '#7a5a3a'; ctx.fillRect(s.x - 7, top, 1, seatY - top); ctx.fillRect(s.x + 6, top, 1, seatY - top);
-  if (sw) blitChar(SPR.abby.down[0], s.x, seatY + 1, SPR.abbyAnchor[0], SPR.abbyAnchor[1] - 8);
-  ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
-  ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
-}
+
 function drawChime() {
-  const c = game.map.chime, sw = game.chimeSway || 0, t = game.time;
-  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 1, c.y - 30, 3, 30); ctx.fillStyle = '#8a5a32'; ctx.fillRect(c.x - 1, c.y - 30, 1, 30);
-  ctx.fillStyle = '#6b4426'; ctx.fillRect(c.x - 14, c.y - 30, 14, 2);
-  const hx = c.x - 7, hy = c.y - 28;
-  ctx.fillStyle = '#c99a5a'; ctx.fillRect(hx - 5, hy + 3, 11, 2);
-  ctx.fillStyle = 'rgba(60,40,30,0.8)'; ctx.fillRect(hx, hy, 1, 3);
+  const c = game.map.chime, sw = game.chimeSway || 0, t = game.time, hx = c.x, hy = c.y;
+  ctx.fillStyle = 'rgba(60,40,30,0.8)'; ctx.fillRect(hx, hy, 1, 4);
+  ctx.fillStyle = '#c99a5a'; ctx.fillRect(hx - 5, hy + 4, 11, 2);
   [[-4, 8], [-1, 11], [2, 9], [5, 6]].forEach(([dx, len], i) => {
     const off = Math.round(Math.sin(t * (5 + i) + i * 2) * sw * 2 + Math.sin(t * 1.3 + i) * 0.4);
-    ctx.fillStyle = 'rgba(60,40,30,0.7)'; ctx.fillRect(hx + dx, hy + 5, 1, 2);
-    ctx.fillStyle = '#b7c3cf'; ctx.fillRect(hx + dx + off, hy + 7, 2, len);
-    ctx.fillStyle = '#e6eef5'; ctx.fillRect(hx + dx + off, hy + 7, 1, len);
+    ctx.fillStyle = 'rgba(60,40,30,0.7)'; ctx.fillRect(hx + dx, hy + 6, 1, 2);
+    ctx.fillStyle = '#b7c3cf'; ctx.fillRect(hx + dx + off, hy + 8, 2, len);
+    ctx.fillStyle = '#e6eef5'; ctx.fillRect(hx + dx + off, hy + 8, 1, len);
   });
   const so = Math.round(Math.sin(t * 3) * sw * 2);
-  ctx.fillStyle = '#f2b8c6'; ctx.fillRect(hx - 1 + so, hy + 19, 3, 3);
+  ctx.fillStyle = '#f2b8c6'; ctx.fillRect(hx - 1 + so, hy + 20, 3, 3);
 }
 function ringChime(quiet) {
   const c = game.map.chime; if (!c) return;
   game.chimeSway = 1;
   const n = quiet ? 3 : 5, start = Math.floor(Math.random() * 3) + 3;
   for (let i = 0; i < n; i++) Sound.bell(noteFreq(start + Math.floor(Math.random() * 6)), quiet ? 0.05 : 0.11, i * (0.13 + Math.random() * 0.12));
-  if (!quiet) for (let i = 0; i < 3; i++) game.particles.push({ type: 'note', x: c.x - 7 + (Math.random() - 0.5) * 10, y: c.y - 30, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 6, life: 1.4 + i * 0.2, max: 1.6 });
+  if (!quiet) for (let i = 0; i < 3; i++) game.particles.push({ type: 'note', x: c.x + (Math.random() - 0.5) * 10, y: c.y + 18, vx: (Math.random() - 0.5) * 8, vy: -14 - Math.random() * 6, life: 1.4 + i * 0.2, max: 1.6 });
 }
-function drawCampfire() {
+function drawFireplace() {
   const c = game.map.campfire, t = game.time;
-  blit(SPR.fireRing, c.x - 10, c.y - 9);
+  blit(SPR.fireplace, c.x - 16, 0);
   const cols = ['#e8502a', '#ff8a2a', '#ffc94a', '#fff3b0'];
   for (let i = 0; i < 4; i++) {
-    const w = 11 - i * 2.6, h = 15 - i * 3 + Math.sin(t * (8 + i * 3) + i) * 1.5;
+    const w = 12 - i * 2.8, h = 9 - i * 1.6 + Math.sin(t * (8 + i * 3) + i) * 1;
     ctx.fillStyle = cols[i];
     for (let r = 0; r < h; r++) {
-      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k) * (k < 0.15 ? 0.8 + k : 1)));
-      const sway = Math.sin(t * 6 + i + r * 0.35) * k * 2.2;
-      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - 5 - r), rw, 1);
+      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k)));
+      const sway = Math.sin(t * 6 + i + r * 0.4) * k * 1.5;
+      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - r - 1), rw, 1);
     }
   }
 }
@@ -1300,7 +1038,7 @@ const TOASTS = [
 ];
 async function campfireInteract() {
   const night = game.dark > 0.5;
-  const i = await choose(night ? 'The fire crackles under the stars.' : 'The fire crackles softly.', ['Toast a marshmallow', 'Sit and warm up', 'Never mind']);
+  const i = await choose('The fire crackles softly.', ['Toast a marshmallow', 'Sit and warm up', 'Never mind']);
   const c = game.map.campfire, P = game.player;
   if (i === 0) {
     const dx = c.x - P.x, dy = (c.y - 6) - (P.y - 10);
@@ -1313,7 +1051,7 @@ async function campfireInteract() {
     await say(res); game.busy = false;
   } else if (i === 1) {
     hearts(P.x, P.y - 24, 2);
-    await say(night ? ['You sit on a log and hold your hands out to the fire.', 'The sparks drift up and join the stars.'] : ['You sit on a log and hold your hands out to the fire.', 'Warm and toasty.']);
+    await say(['You sit on the little rug and hold your hands out to the fire.', night ? 'The house is quiet. The fire pops and crackles.' : 'Warm and toasty.']);
   }
 }
 function newDay() {
@@ -1322,12 +1060,8 @@ function newDay() {
   const mo = new Date().getMonth(), cold = mo >= 10 || mo <= 2;
   save.weather = r < 0.55 ? 'clear' : r < (cold ? 0.72 : 1) ? 'rain' : 'snow';
   persist();
-  game.picked.clear();
-  const m = game.maps.farm;
-  while (game.fireflies.length < 34) game.fireflies.push({ x: 30 + Math.random() * (m.w * TS - 60), y: 50 + Math.random() * (m.h * TS - 80), vx: 0, vy: 0, ph: Math.random() * 6.28 });
 }
 
-function bedInteract() { return say('Your cozy bed. You\'re not sleepy yet.'); }
 async function skipTime() {
   if (!game.started || ui.active || game.busy || game.transition) return;
   game.busy = true;
@@ -1347,36 +1081,6 @@ async function petCat() {
   hearts(c.x, c.y - 10, 3); floatText(c.x, c.y - 16, 'purr~');
   if (!save.petCat) { save.petCat = true; persist(); await say(`This is ${CONFIG.petName}. ${CONFIG.petName} follows you everywhere!`); }
 }
-function petChicken(ch) {
-  ch.wait = 1.5; ch.peck = 0; hearts(ch.x, ch.y - 8, 2); floatText(ch.x, ch.y - 14, ch.name);
-}
-
-function pondInteract() { feedDucks(); }
-
-function waterPointAhead() {
-  const P = game.player, [dx, dy] = DIRV[P.dir], m = game.map;
-  for (let d = 14; d < 70; d += 2) {
-    const x = P.x + dx * d, y = P.y - 4 + dy * d;
-    if (m.water(x, y) && m.pondD(x, y) < 0.85) return [x, y];
-  }
-  for (let d = 10; d < 70; d += 2) { const x = P.x + dx * d, y = P.y - 4 + dy * d; if (m.water(x, y)) return [x, y]; }
-  for (const dir of ['up', 'down', 'left', 'right']) for (let d = 10; d < 40; d += 2) {
-    const [ex, ey] = DIRV[dir], x = P.x + ex * d, y = P.y - 4 + ey * d;
-    if (m.water(x, y)) { P.dir = dir; for (let k = d + 4; k < d + 40; k += 2) { const x2 = P.x + ex * k, y2 = P.y - 4 + ey * k; if (m.pondD(x2, y2) < 0.85) return [x2, y2]; } return [x, y]; }
-  }
-  return null;
-}
-
-function feedDucks() {
-  const pt = waterPointAhead(); if (!pt) return;
-  for (let i = 0; i < 6; i++) {
-    let tx = pt[0] + (Math.random() - 0.5) * 30, ty = pt[1] + (Math.random() - 0.5) * 18;
-    if (!game.map.water(tx, ty)) { tx = pt[0]; ty = pt[1]; }
-    game.crumbs.push({ sx: game.player.x, sy: game.player.y - 12, x: tx, y: ty, t: -i * 0.06, landed: false });
-  }
-  floatText(game.player.x, game.player.y - 28, 'Here, ducks!');
-}
-
 function findTarget() {
   const P = game.player, m = game.map, [dx, dy] = DIRV[P.dir];
   const fx = P.x + dx * 11, fy = P.y - 4 + dy * 11;
@@ -1385,8 +1089,6 @@ function findTarget() {
   for (const o of m.objects) if (o.onInteract && !(o.hidden && o.hidden())) consider(o, o.ix, o.iy, o.ir || 12);
   const c = game.cat;
   if (c.map === m.name) consider({ label: 'Pet', mx: c.x, my: c.y - 16, onInteract: petCat }, c.x, c.y - 3, 13);
-  if (m.outdoor) for (const ch of game.chickens) consider({ label: 'Pet', mx: ch.x, my: ch.y - 16, onInteract: () => petChicken(ch) }, ch.x, ch.y - 3, 12);
-  if (!best && m.water && (m.water(fx, fy) || m.water(fx + dx * 8, fy + dy * 8))) best = { label: 'Feed the ducks', mx: fx + dx * 6, my: fy + dy * 6 - 12, onInteract: pondInteract };
   return best;
 }
 
@@ -1399,7 +1101,6 @@ async function interact() {
 function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
-  if (game.swing) { stopSwing(); return; }
   if (game.transition) return;
   interact();
 }
@@ -1409,7 +1110,7 @@ const CELL = 8;
 function walkGrid(m) {
   if (m.grid) return m.grid;
   const gw = m.w * TS / CELL, gh = m.h * TS / CELL, g = new Uint8Array(gw * gh);
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) g[j * gw + i] = free(m, i * CELL + 4, j * CELL + 4, 4, 3) ? 1 : 0;
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) g[j * gw + i] = free(m, i * CELL + 4, j * CELL + 4, 5, 4) ? 1 : 0;
   return (m.grid = { gw, gh, g });
 }
 function findPath(m, sx, sy, tx, ty, near) {
@@ -1435,7 +1136,7 @@ function findPath(m, sx, sy, tx, ty, near) {
   for (let c = best; c !== -1; c = prev[c]) { const i = c % gw; pts.push([i * CELL + 4, (c - i) / gw * CELL + 4]); }
   pts.reverse(); pts.shift();
   // smooth: skip waypoints we can see past
-  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let k = 1; k <= n; k++) if (!free(m, lerp(ax, bx, k / n), lerp(ay, by, k / n), 4, 3)) return false; return true; };
+  const clear = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3); for (let k = 1; k <= n; k++) if (!free(m, lerp(ax, bx, k / n), lerp(ay, by, k / n), 5, 4)) return false; return true; };
   const out = []; let cx = sx, cy = sy, k = 0;
   while (k < pts.length) { let far = k; for (let t = pts.length - 1; t > k; t--) if (clear(cx, cy, pts[t][0], pts[t][1])) { far = t; break; } out.push(pts[far]); [cx, cy] = pts[far]; k = far + 1; }
   return out;
@@ -1458,61 +1159,29 @@ function faceToward(x, y) {
 }
 function tapWorld(wx, wy) {
   const m = game.map, P = game.player;
-  if (m.name === 'house' && wy > 6.6 * TS && wx > 4.5 * TS && wx < 6.5 * TS) return walkTo(5.5 * TS, 7 * TS + 8, null, 3, [5.5 * TS, 7 * TS + 12]);
-  if (m.outdoor && game.dark > 0.5) {
-    let ff = null, fd = 18;
-    for (const f of game.fireflies) { const d = Math.hypot(wx - f.x, wy - f.y); if (d < fd) { fd = d; ff = f; } }
-    if (ff) {
-      if (Math.hypot(ff.x - P.x, ff.y - (P.y - 10)) < 30) return tryCatch(ff);
-      return walkTo(ff.x, ff.y + 10, () => tryCatch(ff), 10);
-    }
-  }
   let best = null, bd = 1e9;
   const consider = (t, d) => { if (d < bd) { bd = d; best = t; } };
   for (const o of m.objects) {
     if (!o.onInteract || (o.hidden && o.hidden())) continue;
     let d = Math.hypot(wx - o.ix, wy - o.iy);
-    const spr = o.getSpr ? o.getSpr() : o.spr;
-    if (spr && !o.flat && wx >= o.x && wx <= o.x + spr.width && wy >= o.y && wy <= o.base) d = Math.min(d, 6);
+    const spr = o.getSpr ? o.getSpr() : o.spr, bw = o.tw || (spr && spr.width), bh = o.th || (spr && spr.height);
+    if (bw && wx >= o.x && wx <= o.x + bw && wy >= o.y && wy <= Math.max(o.base, o.y + bh)) d = Math.min(d, 6);
     if (o.priority && spr && wx >= o.x - 2 && wx <= o.x + spr.width + 1 && wy >= o.y - 2 && wy <= o.y + spr.height + 1) d = 0;
     if (d < (o.ir || 12) + 8) consider({ o, x: o.ix, y: o.iy, run: () => o.onInteract() }, d);
   }
   const c = game.cat;
   if (c.map === m.name) { const d = Math.hypot(wx - c.x, wy - (c.y - 4)); if (d < 14) consider({ animal: c, x: c.x, y: c.y - 3, run: petCat }, d - 2); }
-  if (m.outdoor) for (const ch of game.chickens) { const d = Math.hypot(wx - ch.x, wy - (ch.y - 4)); if (d < 13) consider({ animal: ch, x: ch.x, y: ch.y - 3, run: () => petChicken(ch) }, d - 2); }
-  // the house door
-  if (!best && m.name === 'farm' && wx >= m.house.x && wx <= m.house.x + 80 && wy >= m.house.y && wy <= m.house.base + 2) {
-    return walkTo(7.5 * TS, 8 * TS + 6, null, 3, [7.5 * TS, 7 * TS + 6]);
-  }
-  if (!best && m.water && m.water(wx, wy)) best = { x: wx, y: wy, run: pondInteract, pond: true };
   if (!best) return walkTo(wx, wy, null);
   const t = best;
   const doIt = async () => {
     const tx = t.animal ? t.animal.x : t.x, ty = t.animal ? t.animal.y - 3 : t.y;
-    if (!t.pond && Math.hypot(tx - P.x, ty - (P.y - 4)) > 30) return;
+    if (Math.hypot(tx - P.x, ty - (P.y - 4)) > 30) return;
     faceToward(tx, ty);
     if (game.busy || ui.active) return;
     game.busy = true; try { await t.run(); } finally { game.busy = false; }
   };
-  if (t.pond) {
-    walkTo(wx, wy, doIt, 3);
-  } else if (Math.hypot(t.x - P.x, t.y - (P.y - 4)) < 20) doIt();
+  if (Math.hypot(t.x - P.x, t.y - (P.y - 4)) < 20) doIt();
   else walkTo(t.x, t.y + 6, doIt, t.animal ? 12 : (t.o && t.o.ir ? Math.min(t.o.ir + 4, 18) : 14));
-}
-
-/* ---------- map transitions ---------- */
-function goTo(mapName, px, py, dir) {
-  if (game.transition) return;
-  game.transition = true;
-  const fade = $('fade'); fade.style.opacity = 1;
-  setTimeout(() => {
-    game.map = game.maps[mapName];
-    Object.assign(game.player, { x: px, y: py, dir, moving: false });
-    Object.assign(game.cat, { map: mapName, x: px - 14, y: py + (dir === 'up' ? 2 : -2) });
-    if (!free(game.map, game.cat.x, game.cat.y, 4, 2)) { game.cat.x = px; game.cat.y = py; }
-    game.particles = []; game.floats = []; game.walk = null;
-    setTimeout(() => { fade.style.opacity = 0; setTimeout(() => { game.transition = false; }, 250); }, 90);
-  }, 300);
 }
 
 /* =====================================================================
@@ -1552,8 +1221,7 @@ function inputVec() {
     e.preventDefault();
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
-      if (game.swing) { stopSwing(); return; }
-    if (game.busy || game.transition) return;
+        if (game.busy || game.transition) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
     const [wx, wy] = toWorld(e);
@@ -1580,35 +1248,12 @@ function update(dt) {
   game.time += dt;
   game.t = (((realT() + game.tOff) % 1) + 1) % 1;
   { const today = new Date().toDateString(); if (game.started && save.date !== today) { save.date = today; newDay(); } }
-  // swing
-  if (game.swing) {
-    const sw = game.swing; sw.t += dt;
-    if ((sw.nextFloat -= dt) <= 0) { sw.nextFloat = 3 + Math.random() * 2; floatText(game.player.x, game.player.y - 30, Math.random() < 0.5 ? 'wheee!' : '\u266A'); }
-    if (inputVec()[0] || inputVec()[1]) stopSwing();
-  }
-  // weather particles
-  const wAmt = game.map.outdoor && save.weather && save.weather !== 'clear' ? clamp(1 - game.dark * 1.6, 0, 1) : 0;
-  game.wAmt = wAmt;
-  if (wAmt > 0) {
-    const rain = save.weather === 'rain', N = rain ? 150 : 90;
-    while (game.drops.length < N) game.drops.push({ x: Math.random() * view.w, y: Math.random() * view.h, s: Math.random() });
-    for (const d of game.drops) {
-      if (rain) { d.y += (260 + d.s * 80) * dt; d.x -= 50 * dt; }
-      else { d.y += (16 + d.s * 14) * dt; d.x += Math.sin(game.time * 1.3 + d.s * 9) * 8 * dt; }
-      if (d.y > view.h + 6) { d.y = -6; d.x = Math.random() * (view.w + 40); }
-      if (d.x < -6) d.x += view.w + 12; if (d.x > view.w + 40) d.x -= view.w + 40;
-    }
-    if (rain && game.map.pond && Math.random() < 0.35) {
-      const pd = game.map.pond, a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 0.85;
-      game.particles.push({ type: 'ripple', x: pd.cx + Math.cos(a) * pd.rx * r, y: pd.cy + Math.sin(a) * pd.ry * r, life: 0.5, max: 0.5 });
-    }
-  }
   game.dark = darknessAt(game.t);
   const P = game.player, m = game.map;
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.transition && !game.swing) {
+  if (game.started && !ui.active && !game.busy && !game.transition) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1625,16 +1270,6 @@ function update(dt) {
     if (game.walk) { if (moved) game.walk.stuck = 0; else if ((game.walk.stuck += dt) > 0.25) { game.walk.pts.shift(); game.walk.stuck = 0; } }
     P.anim += dt;
   } else P.anim = 0;
-
-  // doors
-  if (!game.transition) {
-    if (m.name === 'farm') {
-      const d = m.door;
-      if (P.x > d.x && P.x < d.x + d.w && P.y < d.y + d.h + 1 && P.dir === 'up') goTo('house', 5.5 * TS, 6.6 * TS, 'up');
-    } else if (m.name === 'house' && P.y > 7 * TS + 4) {
-      goTo('farm', 7.5 * TS, 9 * TS + 4, 'down');
-    }
-  }
 
   // cat
   const c = game.cat;
@@ -1653,76 +1288,16 @@ function update(dt) {
     } else { c.moving = false; if (Math.abs(P.x - c.x) > 2) c.dir = P.x < c.x ? 'left' : 'right'; }
   }
 
-  if (m.outdoor) {
-    // chickens
-    const pen = m.pen;
-    for (const ch of game.chickens) {
-      if (ch.wait > 0) { ch.wait -= dt; ch.peck = (ch.peck + dt) % 1.2; ch.moving = false; continue; }
-      const dx = ch.tx - ch.x, dy = ch.ty - ch.y, d = Math.hypot(dx, dy);
-      if (d < 2) { ch.wait = 1 + Math.random() * 3; ch.tx = lerp(pen.x0, pen.x1, Math.random()); ch.ty = lerp(pen.y0, pen.y1, Math.random()); continue; }
-      const moved = moveEntity(ch, dx / d * 18 * dt, dy / d * 18 * dt, 3, 2, m);
-      if (!moved) { ch.wait = 0.5; ch.tx = lerp(pen.x0, pen.x1, Math.random()); ch.ty = lerp(pen.y0, pen.y1, Math.random()); }
-      ch.dir = dx < 0 ? 'left' : 'right'; ch.anim += dt; ch.moving = true;
-    }
-    // crumbs
-    for (const cr of game.crumbs) { cr.t += dt * 2; if (cr.t >= 1 && !cr.landed) { cr.landed = true; game.particles.push({ type: 'ripple', x: cr.x, y: cr.y, life: 0.6, max: 0.6 }); } }
-    // ducks
-    for (const du of game.ducks) {
-      const landed = game.crumbs.filter(cr => cr.landed);
-      let tx = du.tx, ty = du.ty, sp = 10, food = null;
-      if (landed.length) { food = landed.reduce((a, b) => Math.hypot(a.x - du.x, a.y - du.y) < Math.hypot(b.x - du.x, b.y - du.y) ? a : b); tx = food.x; ty = food.y; sp = 30; }
-      const dx = tx - du.x, dy = ty - du.y, d = Math.hypot(dx, dy);
-      if (food && d < 4) { game.crumbs.splice(game.crumbs.indexOf(food), 1); hearts(du.x, du.y - 6, 1); if (Math.random() < 0.6) floatText(du.x, du.y - 10, 'Quack!'); }
-      else if (!food && d < 2) { du.wait = 1 + Math.random() * 4; do { du.tx = m.pond.cx + (Math.random() - 0.5) * m.pond.rx * 1.6; du.ty = m.pond.cy + (Math.random() - 0.5) * m.pond.ry * 1.6; } while (m.pondD(du.tx, du.ty) > 0.6); }
-      else if (food || (du.wait -= dt) <= 0) {
-        const nx = du.x + dx / d * sp * dt, ny = du.y + dy / d * sp * dt;
-        if (m.pondD(nx, ny) < 0.8) { du.x = nx; du.y = ny; } else { du.tx = m.pond.cx; du.ty = m.pond.cy; }
-        if (Math.abs(dx) > 1) du.dir = dx < 0 ? 'left' : 'right';
-      }
-    }
-    // chimes: sway settles, and a breeze rings them now and then
-    game.chimeSway = Math.max(0, (game.chimeSway || 0) - dt * 0.5);
-    game.breezeT = (game.breezeT ?? 12) - dt;
-    if (game.breezeT <= 0) { game.breezeT = 20 + Math.random() * 25; if (m.chime && Math.hypot(P.x - m.chime.x, P.y - m.chime.y) < 160) ringChime(true); }
-    // flowers chime softly as she walks through them
-    if (m.decor && P.moving) {
-      game.noteGap = (game.noteGap || 0) - dt;
-      for (const f of m.decor) {
-        if (game.noteGap > 0) break;
-        if (game.time - f.t > 3 && Math.abs(f.x - P.x) < 6 && Math.abs(f.y - P.y) < 5) {
-          f.t = game.time; game.noteGap = 0.12;
-          Sound.bell(noteFreq(2 + Math.floor(f.x / 60) % 8), 0.045, 0, true);
-          game.particles.push({ type: 'note', x: f.x, y: f.y - 6, vx: (Math.random() - 0.5) * 6, vy: -10, life: 0.9, max: 0.9, small: true });
-        }
-      }
-    }
-    // campfire embers
-    if (m.campfire) {
-      game.emberT = (game.emberT || 0) - dt;
-      if (game.emberT <= 0) { game.emberT = 0.18 + Math.random() * 0.3; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 12, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 10, life: 1 + Math.random() * 0.8, max: 1.8 }); }
-    }
-    if (game.toast) game.toast.t += dt;
-    // chimney smoke
-    game.smokeT -= dt;
-    if (game.smokeT <= 0) { game.smokeT = 0.7; game.particles.push({ type: 'smoke', x: m.chimney[0] + (Math.random() - 0.5) * 3, y: m.chimney[1], vx: 3 + Math.random() * 3, vy: -8, life: 2.6, max: 2.6 }); }
-    // fireflies
-    const night = game.dark;
-    for (const f of game.fireflies) {
-      f.vx += (Math.random() - 0.5) * 60 * dt; f.vy += (Math.random() - 0.5) * 60 * dt;
-      f.vx *= 0.98; f.vy *= 0.98; const s = Math.hypot(f.vx, f.vy); if (s > 12) { f.vx *= 12 / s; f.vy *= 12 / s; }
-      f.x = clamp(f.x + f.vx * dt, 16, m.w * TS - 16); f.y = clamp(f.y + f.vy * dt, 40, m.h * TS - 20);
-    }
-    // guide fireflies
-    const guiding = night > 0.5 && allFound() && !save.finalRead;
-    if (guiding) {
-      const b = m.blanket, gx = b.x - P.x, gy = b.y - P.y, gd = Math.hypot(gx, gy);
-      const ahead = gd > 50 ? 40 : 0;
-      const ax = P.x + (gd ? gx / gd * ahead : 0), ay = P.y - 14 + (gd ? gy / gd * ahead : 0);
-      game.guides.forEach((g, i) => {
-        const a = game.time * 1.6 + i * 1.256, tx = ax + Math.cos(a) * 9 + (gd ? gx / gd : 0) * i * 7, ty = ay + Math.sin(a * 1.3) * 6 + (gd ? gy / gd : 0) * i * 7;
-        g.x = lerp(g.x, tx, Math.min(1, dt * 2.5)); g.y = lerp(g.y, ty, Math.min(1, dt * 2.5));
-      });
-    } else game.guides.forEach(g => { g.x = P.x; g.y = P.y - 14; });
+  // fireplace embers, chimes, the record player
+  game.chimeSway = Math.max(0, (game.chimeSway || 0) - dt * 0.5);
+  if (m.campfire) {
+    game.emberT = (game.emberT || 0) - dt;
+    if (game.emberT <= 0) { game.emberT = 0.3 + Math.random() * 0.4; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 4, vx: (Math.random() - 0.5) * 4, vy: -8 - Math.random() * 5, life: 0.5 + Math.random() * 0.3, max: 0.8 }); }
+  }
+  if (game.toast) game.toast.t += dt;
+  if (game.recordT > 0) {
+    game.recordT -= dt; game.noteT -= dt;
+    if (game.noteT <= 0 && m.record) { game.noteT = 0.68; game.particles.push({ type: 'note', x: m.record.x + (Math.random() - 0.5) * 8, y: m.record.y - 6, vx: (Math.random() - 0.5) * 8, vy: -12, life: 1.4, max: 1.4 }); }
   }
 
   // particles
@@ -1732,7 +1307,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.transition && !game.swing) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.transition) ? findTarget() : null;
   updateHint();
 }
 
@@ -1756,7 +1331,8 @@ function render() {
   ctx.imageSmoothingEnabled = false;
   const MW = m.w * TS, MH = m.h * TS;
   const tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
-  const tcy = MH < view.h ? (MH - view.h) / 2 : clamp(P.y - 10 - view.h / 2, 0, MH - view.h);
+  const TOP = 46; // leave room above the house for the buttons in the corner
+  const tcy = MH + TOP < view.h ? (MH - TOP - view.h) / 2 : clamp(P.y - 10 - view.h / 2, -TOP, MH - view.h);
   const cam = game.cam;
   if (!cam || cam.map !== m || Math.hypot(cam.x - tcx, cam.y - tcy) > 120) game.cam = { map: m, x: tcx, y: tcy };
   else { const k = 1 - Math.exp(-(game.frameDt || 0.016) * 7); cam.x += (tcx - cam.x) * k; cam.y += (tcy - cam.y) * k; }
@@ -1764,37 +1340,11 @@ function render() {
   view.camX = camX; view.camY = camY;
   ctx.setTransform(z, 0, 0, z, -camX * z, -camY * z);
   ctx.drawImage(m.ground, 0, 0);
-  if (game.wAmt > 0 && save.weather === 'snow') { ctx.fillStyle = `rgba(242,247,255,${0.45 * game.wAmt})`; ctx.fillRect(0, 0, MW, MH); }
   const T = game.time;
 
-  if (m.outdoor) {
-    // pond shimmer
-    for (const s of m.shimmer) {
-      const a = 0.5 + 0.5 * Math.sin(T * 1.5 + s.ph); if (a < 0.4) continue;
-      ctx.fillStyle = `rgba(220,245,255,${(a - 0.4) * 1.2})`;
-      ctx.fillRect(Math.round(s.x + Math.sin(T * 0.7 + s.ph) * 3), Math.round(s.y), 4, 1);
-    }
-    if (game.dark > 0.3) {
-      const mx = m.pond.cx + 26, my = m.pond.cy - 18;
-      drawMoon(ctx, mx, my, 6, 1, moonPhase(), clamp((game.dark - 0.3) * 1.6, 0, 0.85));
-      ctx.fillStyle = `rgba(246,242,214,${0.35 * game.dark})`;
-      for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(mx - 5 + Math.sin(T * 1.3 + i) * 2), my + 8 + i * 3, 10 - i * 2, 1);
-    }
-  }
   // flat objects
   const inView = o => o.x < camX + view.w + 40 && o.x + 60 > camX && o.base > camY - 10 && o.base - 90 < camY + view.h;
   for (const o of m.objects) if (o.flat && inView(o)) blit(o.getSpr ? o.getSpr() : o.spr, o.x, o.y);
-  if (m.outdoor) {
-    for (const p of game.particles) if (p.type === 'ripple') {
-      const k = 1 - p.life / p.max; ctx.strokeStyle = `rgba(230,250,255,${1 - k})`; ctx.lineWidth = 1 / z * 2;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, 2 + k * 8, 1 + k * 4, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    for (const cr of game.crumbs) {
-      const k = Math.min(1, Math.max(0, cr.t)); if (cr.t < 0) continue;
-      const x = lerp(cr.sx, cr.x, k), y = lerp(cr.sy, cr.y, k) - Math.sin(k * Math.PI) * 14;
-      blit(SPR.crumb, x, y);
-    }
-  }
 
   if (game.walk && game.walk.mark && game.walk.markT > 0) {
     game.walk.markT -= 1 / 60;
@@ -1805,7 +1355,7 @@ function render() {
   // y-sorted entities
   const list = [];
   for (const o of m.objects) if (!o.flat && inView(o)) list.push({ base: o.base, draw: o.draw || (() => blit(o.getSpr ? o.getSpr() : o.spr, o.x, o.y)) });
-  if (!game.swing) list.push({ base: P.y, draw: () => {
+  list.push({ base: P.y, draw: () => {
     shadow(P.x, P.y, 10);
     const fr = P.moving ? Math.floor(P.anim * 7) % 4 : 0;
     blitChar(SPR.abby[P.dir][fr], P.x, P.y, SPR.abbyAnchor[0], SPR.abbyAnchor[1]);
@@ -1813,18 +1363,6 @@ function render() {
   } });
   const c = game.cat;
   if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blitChar(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x, c.y + 1, 9, 11); } });
-  if (m.outdoor) {
-    for (const ch of game.chickens) list.push({ base: ch.y, draw: () => {
-      shadow(ch.x, ch.y, 7);
-      const fr = ch.moving ? Math.floor(ch.anim * 6) % 2 : (ch.peck > 0.8 ? 2 : 0);
-      blit(SPR.chicken[ch.dir][fr], ch.x - 4, ch.y - 9);
-    } });
-    for (const du of game.ducks) list.push({ base: du.y, draw: () => {
-      const bob = Math.round(Math.sin(T * 2 + du.ph) * 0.6);
-      ctx.fillStyle = 'rgba(220,245,255,0.55)'; ctx.fillRect(Math.round(du.x - 6), Math.round(du.y), 12, 1);
-      blit(SPR.duck[du.dir], du.x - 5, du.y - 6 + bob);
-    } });
-  }
   list.sort((a, b) => a.base - b.base);
   for (const e of list) e.draw();
 
@@ -1858,24 +1396,12 @@ function render() {
     const lw = lightCanvas.width, lh = lightCanvas.height;
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, lw, lh);
-    const amt = m.outdoor ? dark * 0.8 : dark * 0.4;
+    const amt = dark * 0.58;
     lctx.fillStyle = `rgba(14,18,52,${amt})`; lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
-    const lights = [];
-    lights.push([P.x, P.y - 10, 46, 0.7]);
-    if (m.outdoor) {
-      for (const [lx, ly] of m.lamps) lights.push([lx, ly, 58, 0.95]);
-      for (const [wx, wy] of m.windows) lights.push([wx, wy + 8, 30, 0.8]);
-      if (m.pond) lights.push([m.pond.cx + 26, m.pond.cy - 16, 16, 0.6]);
-      if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 8, 72 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
-      if (dark > 0.5) {
-        for (const ff of game.fireflies) lights.push([ff.x, ff.y, 12, 0.5 * (0.5 + 0.5 * Math.sin(T * 3 + ff.ph))]);
-        if (allFound()) lights.push([m.blanket.x, m.blanket.y - 30, 60, 0.7]);
-      }
-    } else {
-      lights.push([m.deskLamp[0], m.deskLamp[1], 60, 0.9]);
-      if (save.jar) lights.push([m.jar[0], m.jar[1], Math.min(56, 18 + save.jar * 4), 0.85]);
-    }
+    const lights = [[P.x, P.y - 10, 40, 0.6], [m.deskLamp[0], m.deskLamp[1], 56, 0.9], [m.floorLamp[0], m.floorLamp[1], 56, 0.9],
+      [m.campfire.x, m.campfire.y - 4, 88 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95], [88, m.fairy.y + 4, 70, 0.75]];
+    for (const w of m.windows) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
       if (sx < -r || sy < -r || sx > lw + r || sy > lh + r) continue;
@@ -1884,76 +1410,21 @@ function render() {
       lctx.fillStyle = gr; lctx.fillRect(sx - r, sy - r, r * 2, r * 2);
     }
     ctx.drawImage(lightCanvas, camX, camY);
-    if (m.campfire && dark > 0.2) {
+    if (m.campfire) {
       const c = m.campfire, r = 64 + Math.sin(T * 7) * 3, gr = ctx.createRadialGradient(c.x, c.y - 8, 0, c.x, c.y - 8, r);
-      gr.addColorStop(0, `rgba(255,150,60,${0.28 * dark})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
+      gr.addColorStop(0, `rgba(255,150,60,${0.1 + 0.22 * dark})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
       ctx.fillStyle = gr; ctx.fillRect(c.x - r, c.y - 8 - r, r * 2, r * 2);
     }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
-    const warm = m.outdoor ? [...m.lamps.map(l => [l[0], l[1], 26]), ...m.windows.map(w => [w[0], w[1] + 4, 16])] : [[m.deskLamp[0], m.deskLamp[1], 30]];
-    for (const [x, y, r] of warm) {
+    const warm = [[m.deskLamp[0], m.deskLamp[1], 30, '255,190,90'], [m.floorLamp[0], m.floorLamp[1], 30, '255,190,90'], [88, m.fairy.y + 4, 60, '255,170,200']];
+    for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, `rgba(255,190,90,${0.22 * dark})`); gr.addColorStop(1, 'rgba(255,190,90,0)');
+      gr.addColorStop(0, `rgba(${col},${0.2 * dark})`); gr.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
   }
-  // firefly jar glow
-  if (m.jar && save.jar) {
-    const [jx, jy] = m.jar;
-    for (let i = 0; i < Math.min(save.jar, 10); i++) {
-      const x = jx - 2 + ((Math.sin(T * 1.3 + i * 2.1) + 1) * 2.4), y = jy - 1 + ((Math.cos(T * 1.1 + i * 1.7) + 1) * 2.6);
-      const a = 0.5 + 0.5 * Math.sin(T * 3 + i);
-      ctx.fillStyle = `rgba(245,255,150,${0.5 + a * 0.5})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-    }
-    ctx.globalCompositeOperation = 'lighter';
-    const gr = ctx.createRadialGradient(jx, jy + 2, 0, jx, jy + 2, 10 + Math.min(save.jar, 10));
-    gr.addColorStop(0, 'rgba(220,255,120,0.35)'); gr.addColorStop(1, 'rgba(220,255,120,0)');
-    ctx.fillStyle = gr; ctx.fillRect(jx - 24, jy - 22, 48, 48);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-  // weather
-  if (game.wAmt > 0) {
-    const a = game.wAmt;
-    if (save.weather === 'rain') {
-      ctx.fillStyle = `rgba(40,55,90,${0.22 * a})`; ctx.fillRect(camX, camY, view.w, view.h);
-      ctx.strokeStyle = `rgba(200,220,255,${0.55 * a})`; ctx.lineWidth = 0.7; ctx.beginPath();
-      for (const d of game.drops) { const x = camX + d.x, y = camY + d.y; ctx.moveTo(x, y); ctx.lineTo(x + 1.5, y - 6); }
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = `rgba(235,242,255,${0.14 * a})`; ctx.fillRect(camX, camY, view.w, view.h);
-      ctx.fillStyle = `rgba(255,255,255,${0.9 * a})`;
-      for (const d of game.drops) ctx.fillRect(Math.round(camX + d.x), Math.round(camY + d.y), d.s > 0.6 ? 2 : 1, d.s > 0.6 ? 2 : 1);
-    }
-  }
-  // dusk / dawn tint
-  const tint = game.t > 0.5 && game.t < 0.68 ? Math.sin(clamp((game.t - 0.5) / 0.18, 0, 1) * Math.PI) : game.t > 0.9 ? Math.sin(clamp((game.t - 0.9) / 0.1, 0, 1) * Math.PI) * 0.6 : 0;
-  if (tint > 0.01 && m.outdoor) { ctx.fillStyle = `rgba(255,130,60,${0.16 * tint})`; ctx.fillRect(camX, camY, view.w, view.h); }
-
-  // fireflies (on top of darkness)
-  if (m.outdoor && dark > 0.3) {
-    const fa = clamp((dark - 0.3) / 0.4, 0, 1);
-    const drawFly = (x, y, a) => {
-      ctx.globalCompositeOperation = 'lighter';
-      const gr = ctx.createRadialGradient(x, y, 0, x, y, 6);
-      gr.addColorStop(0, `rgba(220,255,120,${0.5 * a})`); gr.addColorStop(1, 'rgba(220,255,120,0)');
-      ctx.fillStyle = gr; ctx.fillRect(x - 6, y - 6, 12, 12);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = `rgba(250,255,190,${a})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
-    };
-    for (const ff of game.fireflies) drawFly(ff.x, ff.y, fa * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(T * 3 + ff.ph))));
-    if (allFound()) {
-      const b = m.blanket, n = 26;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2, s = 1.5 + Math.sin(T * 1.5) * 0.08;
-        const hx = 16 * Math.sin(a) ** 3, hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-        drawFly(b.x + hx * s + Math.sin(T * 2 + i) * 0.8, b.y - 42 + hy * s + Math.cos(T * 2 + i) * 0.8, fa * (0.6 + 0.4 * Math.sin(T * 4 + i)));
-      }
-      if (!save.finalRead) for (const g of game.guides) drawFly(g.x, g.y, fa);
-    }
-  }
-
   // little labels on things
   ctx.textAlign = 'center'; ctx.font = "8px 'Patrick Hand', cursive";
   for (const o of m.objects) if (o.tag) {
@@ -1984,13 +1455,11 @@ function updateHud() {
   const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
   const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
   let goal = '';
-  if (allFound() && !save.finalRead) goal = isNight() ? '\u2728 Follow the fireflies' : '\u2728 Tap \u2600 to skip to night';
-  const bq = save.bouquet || 0;
-  const key = n + tLabel + goal + bq;
+  if (allFound() && !save.finalRead) goal = isNight() ? '\u2728 Curl up on the window seat' : '\u2728 Tap \u2600 to skip to night';
+  const key = n + tLabel + goal;
   if (key === hudCache) return; hudCache = key;
   $('hud-time').textContent = tLabel;
   $('goal').textContent = goal; $('goal').classList.toggle('hidden', !goal);
-  $('bouquet').textContent = `\u273F Bouquet: ${bq}`; $('bouquet').classList.toggle('hidden', !bq);
 }
 let hintCache = null;
 function updateHint() {
@@ -2004,20 +1473,6 @@ function updateHint() {
 /* =====================================================================
    Boot
    ===================================================================== */
-function spawnCritters() {
-  const m = game.maps.farm, pen = m.pen;
-  game.chickens = CONFIG.chickenNames.map((name, i) => ({ name, x: lerp(pen.x0, pen.x1, 0.2 + i * 0.3), y: lerp(pen.y0, pen.y1, 0.3 + (i % 2) * 0.4), tx: pen.x0 + 20, ty: pen.y0 + 20, wait: i, peck: 0, dir: 'left', anim: 0, moving: false }));
-  game.ducks = [0, 1, 2].map(i => ({ x: m.pond.cx - 30 + i * 22, y: m.pond.cy - 10 + i * 8, tx: m.pond.cx, ty: m.pond.cy, wait: i, dir: i % 2 ? 'left' : 'right', ph: i * 2 }));
-  const R = mulberry32(55);
-  game.fireflies = Array.from({ length: 34 }, (_, i) => {
-    let x, y;
-    if (i < 12) { const a = R() * 6.28; x = m.pond.cx + Math.cos(a) * (m.pond.rx + 10 + R() * 30); y = m.pond.cy + Math.sin(a) * (m.pond.ry + 10 + R() * 20); }
-    else { x = 30 + R() * (m.w * TS - 60); y = 50 + R() * (m.h * TS - 80); }
-    return { x, y, vx: 0, vy: 0, ph: R() * 6.28 };
-  });
-  game.guides = Array.from({ length: 6 }, () => ({ x: 0, y: 0 }));
-}
-
 function startGame() {
   if (game.started) return;
   game.t = realT(); game.dark = darknessAt(game.t);
@@ -2035,14 +1490,14 @@ function startGame() {
 }
 
 function init() {
-  $('title-name').textContent = `${CONFIG.name}'s Little Farm`;
-  document.title = `${CONFIG.name}'s Little Farm`;
+  $('title-name').textContent = `${CONFIG.name}'s Little House`;
+  document.title = `${CONFIG.name}'s Little House`;
   $('title-controls').textContent = isTouch ? 'Tap to walk, tap things to use them.' : 'Click to walk, click things to use them.';
   buildSprites();
-  game.maps.farm = buildFarm();
   game.maps.house = buildHouse();
-  game.map = game.maps.farm;
-  spawnCritters();
+  game.map = game.maps.house;
+  Object.assign(game.player, { x: 88, y: 120, dir: 'down' });
+  Object.assign(game.cat, { x: 64, y: 124, map: 'house' });
   resize();
   $('start').addEventListener('click', startGame);
   let last = performance.now();
