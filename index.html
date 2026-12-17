@@ -349,14 +349,16 @@ function buildSprites() {
 
   SPR.heart = fromRows(['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], { '#': '#ff5f7e' }, '#7a1f33');
   SPR.arrow = fromRows(['#####', '.###.', '..#..'], { '#': '#fff8e0' }, '#3b2414');
-  SPR.bobber = fromRows(['.##.', '####', '#ww#', '.ww.'], { '#': '#e0443a', w: '#ffffff' }, '#2b1d12');
   SPR.sparkle = fromRows(['..#..', '..#..', '##w##', '..#..', '..#..'], { '#': '#fff3a8', w: '#ffffff' }, null);
   SPR.crumb = fromRows(['##'], { '#': '#e8c07a' }, null);
-  SPR.fish = {};
-  SPR.makeFish = (col) => fromRows([
-    '...####.....', '.########.##', '#o#########.', '.########.##', '...####.....'
-  ], { '#': col, o: '#2b1d12' });
-  SPR.boot = fromRows(['..####..', '..####..', '..####..', '..#####.', '########', '########'], { '#': '#6b4a33' });
+  SPR.logSeat = sprite(16, 7, p => {
+    p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
+    p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
+  });
+  SPR.fireRing = sprite(20, 10, p => {
+    p(3, 4, 4, 3, '#7a4a2a'); p(13, 4, 4, 3, '#7a4a2a'); p(6, 2, 8, 3, '#8a5a32'); p(5, 5, 10, 2, '#5e3820');
+    for (const [x, y] of [[0, 5], [3, 7], [7, 8], [11, 8], [15, 7], [18, 5], [16, 3], [2, 3]]) { p(x, y, 3, 2, '#8d8f96'); p(x, y, 2, 1, '#b8bac0'); }
+  });
 
   // Trees
   SPR.treeRound = (fruit) => sprite(30, 40, p => {
@@ -726,6 +728,18 @@ function buildFarm() {
   m.swing = { x: swX, y: swY };
   O({ x: swX - 10, y: swY - 30, base: swY + 2, draw: drawSwing, ix: swX, iy: swY - 2, ir: 12, mx: swX, my: swY - 32, label: 'Swing', onInteract: startSwing });
 
+  // campfire with log seats
+  const cfx = 236, cfy = 96;
+  m.campfire = { x: cfx, y: cfy };
+  g.fillStyle = 'rgba(110,78,48,0.55)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 20, 9, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(90,62,38,0.5)'; g.beginPath(); g.ellipse(cfx, cfy - 1, 13, 6, 0, 0, Math.PI * 2); g.fill();
+  O({ x: cfx - 10, y: cfy - 20, base: cfy, draw: drawCampfire, solid: { x: cfx - 8, y: cfy - 5, w: 16, h: 6 },
+      ix: cfx, iy: cfy - 3, ir: 14, mx: cfx, my: cfy - 26, label: 'Campfire', onInteract: campfireInteract });
+  for (const [lx, ly] of [[cfx - 26, cfy + 2], [cfx + 26, cfy + 2], [cfx, cfy + 20]]) {
+    bakeShadow(g, lx, ly, 8, 2);
+    O({ spr: SPR.logSeat, x: lx - 8, y: ly - 7, base: ly, solid: { x: lx - 7, y: ly - 4, w: 14, h: 4 } });
+  }
+
   // flowers to pick
   {
     const R = mulberry32(909), spots = [];
@@ -735,7 +749,7 @@ function buildFarm() {
       if (isPath(tx, ty) || m.solid[ty * W + tx] || isPen(tx, ty) || m.pondD(x, y) < 1.5) continue;
       if (tx >= 3 && tx <= 11 && ty >= 2 && ty <= 10) continue;
       if (tx >= 23 && tx <= 29 && ty >= 18 && ty <= 23) continue;
-      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - swX, y - swY) < 30) continue;
+      if (Math.hypot(x - 452, y - 74) < 30 || Math.hypot(x - 236, y - 100) < 44 || Math.hypot(x - swX, y - swY) < 30) continue;
       if (spots.some(([a, b]) => Math.hypot(a - x, b - y) < 40)) continue;
       spots.push([x, y]);
     }
@@ -854,7 +868,7 @@ function buildHouse() {
    Save
    ===================================================================== */
 const SAVE_KEY = 'abby-farm-v1';
-let save = { found: {}, finalRead: false, fish: 0, seenIntro: false, wishes: {} };
+let save = { found: {}, finalRead: false, seenIntro: false, wishes: {} };
 try {
   if (/[?&]reset/.test(location.search)) localStorage.removeItem(SAVE_KEY);
   const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -1075,7 +1089,7 @@ const game = {
   player: { x: 7.5 * TS, y: 10 * TS, dir: 'down', moving: false, anim: 0 },
   cat: { x: 6 * TS, y: 10 * TS, dir: 'right', moving: false, anim: 0, map: 'farm', petT: 0 },
   chickens: [], ducks: [], particles: [], floats: [], crumbs: [], fireflies: [], guides: [],
-  fishing: null, holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
+  holding: null, smokeT: 0, swing: null, picked: new Set(), drops: [], wAmt: 0,
 };
 window.game = game; window.view = view; // handy for testing
 
@@ -1207,6 +1221,44 @@ function drawSwing() {
   ctx.fillStyle = '#3b2414'; ctx.fillRect(s.x - 9, seatY - 1, 18, 4);
   ctx.fillStyle = '#b07a48'; ctx.fillRect(s.x - 8, seatY, 16, 2);
 }
+function drawCampfire() {
+  const c = game.map.campfire, t = game.time;
+  blit(SPR.fireRing, c.x - 10, c.y - 9);
+  const cols = ['#e8502a', '#ff8a2a', '#ffc94a', '#fff3b0'];
+  for (let i = 0; i < 4; i++) {
+    const w = 11 - i * 2.6, h = 15 - i * 3 + Math.sin(t * (8 + i * 3) + i) * 1.5;
+    ctx.fillStyle = cols[i];
+    for (let r = 0; r < h; r++) {
+      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k) * (k < 0.15 ? 0.8 + k : 1)));
+      const sway = Math.sin(t * 6 + i + r * 0.35) * k * 2.2;
+      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - 5 - r), rw, 1);
+    }
+  }
+}
+const TOASTS = [
+  ['Perfectly golden!', 'You eat it in one gooey bite.'],
+  ['Perfectly golden!', 'Crispy outside, melty inside. Exactly right.'],
+  ['A little crispy on one side.', 'Still delicious.'],
+  ['Oops, it caught fire!', 'You blow it out. Extra smoky, still tasty.'],
+];
+async function campfireInteract() {
+  const night = game.dark > 0.5;
+  const i = await choose(night ? 'The fire crackles under the stars.' : 'The fire crackles softly.', ['Toast a marshmallow', 'Sit and warm up', 'Never mind']);
+  const c = game.map.campfire, P = game.player;
+  if (i === 0) {
+    const dx = c.x - P.x, dy = (c.y - 6) - (P.y - 10);
+    if (Math.abs(dx) > Math.abs(dy)) P.dir = dx < 0 ? 'left' : 'right'; else P.dir = dy < 0 ? 'up' : 'down';
+    game.busy = true; game.toast = { t: 0, r: Math.random() };
+    await new Promise(r => setTimeout(r, 2600));
+    const res = TOASTS[game.toast.r < 0.12 ? 3 : game.toast.r < 0.3 ? 2 : game.toast.r < 0.65 ? 1 : 0];
+    game.toast = null; hearts(P.x, P.y - 22, 3);
+    save.toasted = (save.toasted || 0) + 1; persist();
+    await say(res); game.busy = false;
+  } else if (i === 1) {
+    hearts(P.x, P.y - 22, 2);
+    await say(night ? ['You sit on a log and hold your hands out to the fire.', 'The sparks drift up and join the stars.'] : ['You sit on a log and hold your hands out to the fire.', 'Warm and toasty.']);
+  }
+}
 function newDay() {
   save.day = (save.day || 0) + 1;
   const r = Math.random();
@@ -1241,11 +1293,7 @@ function petChicken(ch) {
   ch.wait = 1.5; ch.peck = 0; hearts(ch.x, ch.y - 8, 2); floatText(ch.x, ch.y - 14, ch.name);
 }
 
-async function pondInteract() {
-  const i = await choose('The pond is sparkling in the light.', ['Go fishing', 'Feed the ducks', 'Never mind']);
-  if (i === 0) startFishing();
-  else if (i === 1) feedDucks();
-}
+function pondInteract() { feedDucks(); }
 
 function waterPointAhead() {
   const P = game.player, [dx, dy] = DIRV[P.dir], m = game.map;
@@ -1271,41 +1319,6 @@ function feedDucks() {
   floatText(game.player.x, game.player.y - 24, 'Here, ducks!');
 }
 
-const FISH = [
-  { name: 'Sunny Perch', color: '#f2b84b', text: 'Warm and golden, like a lazy afternoon.' },
-  { name: 'Pebble Minnow', color: '#9aa7b0', text: 'Tiny, but very proud of itself.' },
-  { name: 'Rosy Carp', color: '#f08a9a', text: 'It looks like it\'s blushing.' },
-  { name: 'Bubble Guppy', color: '#7fd3e6', text: 'It keeps blowing little bubbles at you.' },
-  { name: 'Mossy Bass', color: '#6b9a4a', text: 'Calm, strong, and a little bit fuzzy.' },
-  { name: 'Starlight Koi', color: '#e8e4ff', night: true, text: 'It shimmers like the night sky. A rare catch!' },
-];
-function startFishing() {
-  const pt = waterPointAhead(); if (!pt) return;
-  game.fishing = { phase: 'cast', t: 0, bx: pt[0], by: pt[1], sx: game.player.x, sy: game.player.y - 14, wait: 1.6 + Math.random() * 3 };
-  if (!save.fishedOnce) floatText(game.player.x, game.player.y - 26, 'Wait for the !');
-}
-async function fishAction() {
-  const f = game.fishing; if (!f || f.done) return;
-  f.done = true;
-  if (f.phase === 'bite') {
-    game.fishing = null; save.fishedOnce = true;
-    let fish;
-    if (Math.random() < 0.08) fish = { name: 'Old Boot', boot: true, text: 'Well... it\'s something!' };
-    else {
-      const pool = FISH.filter(x => !x.night || isNight());
-      fish = isNight() && Math.random() < 0.3 ? FISH[5] : pool[Math.floor(Math.random() * pool.length)];
-    }
-    if (!fish.boot) { save.fish = (save.fish || 0) + 1; persist(); }
-    game.holding = fish.boot ? SPR.boot : (SPR.fish[fish.name] ||= SPR.makeFish(fish.color));
-    game.particles.push({ type: 'splash', x: f.bx, y: f.by, life: 0.5, max: 0.5 });
-    await say([`You caught ${fish.boot ? 'an' : 'a'} ${fish.name}!`, fish.text + (fish.boot ? '' : ' You let it swim back home.')]);
-    game.holding = null;
-  } else {
-    game.fishing = null;
-    await say('You reeled in too early. Wait for the "!" next time.');
-  }
-}
-
 function findTarget() {
   const P = game.player, m = game.map, [dx, dy] = DIRV[P.dir];
   const fx = P.x + dx * 11, fy = P.y - 4 + dy * 11;
@@ -1315,7 +1328,7 @@ function findTarget() {
   const c = game.cat;
   if (c.map === m.name) consider({ label: 'Pet', mx: c.x, my: c.y - 16, onInteract: petCat }, c.x, c.y - 3, 13);
   if (m.outdoor) for (const ch of game.chickens) consider({ label: 'Pet', mx: ch.x, my: ch.y - 16, onInteract: () => petChicken(ch) }, ch.x, ch.y - 3, 12);
-  if (!best && m.water && (m.water(fx, fy) || m.water(fx + dx * 8, fy + dy * 8))) best = { label: 'Pond', mx: fx + dx * 6, my: fy + dy * 6 - 12, onInteract: pondInteract };
+  if (!best && m.water && (m.water(fx, fy) || m.water(fx + dx * 8, fy + dy * 8))) best = { label: 'Feed the ducks', mx: fx + dx * 6, my: fy + dy * 6 - 12, onInteract: pondInteract };
   return best;
 }
 
@@ -1328,7 +1341,6 @@ async function interact() {
 function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
-  if (game.fishing) { fishAction(); return; }
   if (game.swing) { stopSwing(); return; }
   if (game.transition) return;
   interact();
@@ -1482,8 +1494,7 @@ function inputVec() {
     e.preventDefault();
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
-    if (game.fishing) { fishAction(); return; }
-    if (game.swing) { stopSwing(); return; }
+      if (game.swing) { stopSwing(); return; }
     if (game.busy || game.transition) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
@@ -1536,7 +1547,7 @@ function update(dt) {
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) {
+  if (game.started && !ui.active && !game.busy && !game.transition && !game.swing) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1608,6 +1619,12 @@ function update(dt) {
         if (Math.abs(dx) > 1) du.dir = dx < 0 ? 'left' : 'right';
       }
     }
+    // campfire embers
+    if (m.campfire) {
+      game.emberT = (game.emberT || 0) - dt;
+      if (game.emberT <= 0) { game.emberT = 0.18 + Math.random() * 0.3; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 12, vx: (Math.random() - 0.5) * 6, vy: -12 - Math.random() * 10, life: 1 + Math.random() * 0.8, max: 1.8 }); }
+    }
+    if (game.toast) game.toast.t += dt;
     // chimney smoke
     game.smokeT -= dt;
     if (game.smokeT <= 0) { game.smokeT = 0.7; game.particles.push({ type: 'smoke', x: m.chimney[0] + (Math.random() - 0.5) * 3, y: m.chimney[1], vx: 3 + Math.random() * 3, vy: -8, life: 2.6, max: 2.6 }); }
@@ -1631,15 +1648,6 @@ function update(dt) {
     } else game.guides.forEach(g => { g.x = P.x; g.y = P.y - 14; });
   }
 
-  // fishing
-  const f = game.fishing;
-  if (f) {
-    f.t += dt;
-    if (f.phase === 'cast' && f.t > 0.45) { f.phase = 'wait'; f.t = 0; game.particles.push({ type: 'ripple', x: f.bx, y: f.by, life: 0.6, max: 0.6 }); }
-    else if (f.phase === 'wait' && f.t > f.wait) { f.phase = 'bite'; f.t = 0; game.particles.push({ type: 'splash', x: f.bx, y: f.by, life: 0.4, max: 0.4 }); }
-    else if (f.phase === 'bite' && f.t > 0.95 && !f.done) { f.done = true; game.fishing = null; game.busy = true; say('Aww, it got away! Try again.').then(() => game.busy = false); }
-  }
-
   // particles
   for (const p of game.particles) { p.life -= dt; if (p.vy) p.y += p.vy * dt; if (p.vx) p.x += p.vx * dt; }
   game.particles = game.particles.filter(p => p.life > 0);
@@ -1647,7 +1655,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.fishing && !game.transition && !game.swing) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.transition && !game.swing) ? findTarget() : null;
   updateHint();
 }
 
@@ -1730,27 +1738,22 @@ function render() {
   list.sort((a, b) => a.base - b.base);
   for (const e of list) e.draw();
 
-  // fishing line and bobber
-  const f = game.fishing;
-  if (f) {
-    const k = f.phase === 'cast' ? Math.min(1, f.t / 0.45) : 1;
-    const bx = lerp(f.sx, f.bx, k), by = lerp(f.sy, f.by, k) - Math.sin(k * Math.PI) * 18 + (f.phase === 'bite' ? 2 : Math.sin(T * 4) * 0.6);
-    const [dx] = DIRV[P.dir];
-    const hx = P.x + dx * 7 + (dx ? 0 : 5), hy = P.y - 13;
-    ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + dx * 8 + (dx ? 0 : 2), hy - 8); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1 / z * 1.5; ctx.beginPath(); ctx.moveTo(hx + dx * 8 + (dx ? 0 : 2), hy - 8); ctx.lineTo(bx, by - 2); ctx.stroke();
-    blit(SPR.bobber, bx - 2, by - 3);
-    if (f.phase === 'bite') {
-      ctx.fillStyle = '#fff3a8'; ctx.fillRect(Math.round(P.x - 4), Math.round(P.y - 36), 8, 11);
-      ctx.fillStyle = '#3b2414'; ctx.fillRect(Math.round(P.x - 1), Math.round(P.y - 34), 2, 5); ctx.fillRect(Math.round(P.x - 1), Math.round(P.y - 28), 2, 2);
-    }
+  // marshmallow on a stick
+  if (game.toast && m.campfire) {
+    const c = m.campfire, hx = P.x, hy = P.y - 11, ex = lerp(hx, c.x, 0.8), ey = lerp(hy, c.y - 10, 0.8);
+    ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+    const k = clamp(game.toast.t / 2.4, 0, 1), burnt = game.toast.r < 0.12 && k > 0.8;
+    const col = burnt ? '#3a2a22' : k < 0.5 ? '#fffaf0' : k < 0.85 ? '#f6dca0' : '#e0a85a';
+    ctx.fillStyle = '#2b1d12'; ctx.fillRect(Math.round(ex - 2), Math.round(ey - 2), 5, 5);
+    ctx.fillStyle = col; ctx.fillRect(Math.round(ex - 1), Math.round(ey - 1), 3, 3);
+    if (burnt) { ctx.fillStyle = '#ff8a2a'; ctx.fillRect(Math.round(ex - 1), Math.round(ey - 4 + Math.sin(game.time * 20)), 2, 2); }
   }
-
   // particles above
   for (const p of game.particles) {
     if (p.type === 'heart') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); blit(SPR.heart, p.x - 3, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'smoke') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,235,235,${0.55 * (1 - k)})`; const r = 2 + k * 4; ctx.fillRect(Math.round(p.x - r / 2), Math.round(p.y - r / 2), Math.round(r), Math.round(r)); }
     else if (p.type === 'spark') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(250,255,170,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.fillStyle = `rgba(220,255,120,${a * 0.35})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
+    else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1772,6 +1775,7 @@ function render() {
     if (m.outdoor) {
       for (const [lx, ly] of m.lamps) lights.push([lx, ly, 58, 0.95]);
       for (const [wx, wy] of m.windows) lights.push([wx, wy + 8, 30, 0.8]);
+      if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 8, 72 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
       if (dark > 0.5) {
         for (const ff of game.fireflies) lights.push([ff.x, ff.y, 12, 0.5 * (0.5 + 0.5 * Math.sin(T * 3 + ff.ph))]);
         if (allFound()) lights.push([m.blanket.x, m.blanket.y - 30, 60, 0.7]);
@@ -1788,6 +1792,11 @@ function render() {
       lctx.fillStyle = gr; lctx.fillRect(sx - r, sy - r, r * 2, r * 2);
     }
     ctx.drawImage(lightCanvas, camX, camY);
+    if (m.campfire && dark > 0.2) {
+      const c = m.campfire, r = 64 + Math.sin(T * 7) * 3, gr = ctx.createRadialGradient(c.x, c.y - 8, 0, c.x, c.y - 8, r);
+      gr.addColorStop(0, `rgba(255,150,60,${0.28 * dark})`); gr.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = gr; ctx.fillRect(c.x - r, c.y - 8 - r, r * 2, r * 2);
+    }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
     const warm = m.outdoor ? [...m.lamps.map(l => [l[0], l[1], 26]), ...m.windows.map(w => [w[0], w[1] + 4, 16])] : [[m.deskLamp[0], m.deskLamp[1], 30]];
@@ -1894,7 +1903,6 @@ let hintCache = null;
 function updateHint() {
   const t = game.target;
   let label = t ? (typeof t.label === 'function' ? t.label() : t.label) : '';
-  if (game.fishing) label = game.fishing.phase === 'bite' ? 'Reel in!' : 'Waiting...';
   if (label === hintCache) return; hintCache = label;
   if (isTouch) return;
   $('hint').textContent = label ? `[E] ${label}` : ''; $('hint').classList.toggle('hidden', !label);
