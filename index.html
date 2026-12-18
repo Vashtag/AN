@@ -171,9 +171,36 @@ const CONFIG = {
   petName: 'Betty',
 
   // The little version of you, in his corner of the house.
+  // Each time Abby talks to him she gets the next conversation (a little time has to pass
+  // between them). After the last one, a bouquet appears in the vase by the window.
+  // Giving it to him starts the romance. Narration goes in (brackets).
   me: {
-    firstLines: ['Hey you :)', 'This is my little corner. Make yourself at home.'],
-    lines: ['Hi again :)', 'Have you found all the notes yet?', `${'Betty'} keeps stealing my chair.`],
+    story: [
+      { lines: ['Hey you :)', 'Welcome to my little corner. I moved my stuff in. Hope that\'s okay.'],
+        ask: 'Do you like it?', options: [['I love it', ['Good, because the PC is not going anywhere.']], ['It\'s very... you', ['I\'m choosing to take that as a compliment.']]] },
+      { lines: ['I finally beat a boss I\'ve been stuck on for three days.', 'Three. Days.'],
+        ask: 'Want to play something together sometime?', options: [['Only if I\'m player one', ['Deal. I\'ll even let you win. Sometimes.']], ['Teach me your ways', ['Lesson one: never trust a treasure chest in a dungeon.']]] },
+      { lines: ['I\'ve been taking a lot of photos lately.', 'The light in this house around sunset is really good.'],
+        ask: 'Can I see them?', options: [['Show me', ['Okay, but most of them are of you.', '...is that weird? That\'s a little weird.']], ['Take one of me', ['You\'re my favorite thing to photograph anyway.', '(He lifts the camera, then lowers it, grinning.)']]] },
+      { lines: ['Fun fact: your brain uses about 20% of your body\'s energy.', 'So technically, thinking about you all day is exhausting.'],
+        ask: 'In a good way?', options: [['Nerd', ['Guilty. Your nerd, though.']], ['Tell me more', ['Okay so there\'s this thing called neuroplasticity...', '(Twenty minutes later.)', '...and that\'s why practice makes perfect. Sorry. I got excited.']]] },
+      { lines: ['Please don\'t touch the flasks, by the way.', 'They\'re mostly food colouring.', '...mostly.'],
+        ask: 'What are you working on?', options: [['Something genius?', ['Honestly? I just think the bubbles look nice.']], ['Mad scientist', ['Mwa ha ha.', '...that laugh needs work.']]] },
+      { lines: ['Can I tell you something?', 'I\'m really glad you\'re here.'],
+        ask: '(He looks away, a little shy.)', options: [['Me too', ['Yeah?', 'Yeah. Me too.']], ['You\'re blushing', ['I am NOT.', '...okay, maybe a little.']]],
+        after: ['(Maybe you could bring him something. Like flowers...)'] },
+    ],
+    // When the next conversation isn't ready yet.
+    busy: ['Hey! Give me one sec, I\'m mid-game.', 'Hold on, I\'m cleaning my camera lens.', 'Did you know there are about 86 billion neurons in your brain? Wild.', 'Have you tried the marshmallows by the fire yet?', 'Betty keeps stealing my chair.'],
+    // After the story, before the bouquet.
+    waiting: ['Hi :)', 'Hey you.', 'You\'re back :)'],
+    // Giving him the bouquet.
+    confess: ['(You hand him the bouquet.)', 'Wait... these are for me?', '(He goes a little red.)', 'I was going to give YOU flowers. You beat me to it.'],
+    confessAsk: 'So... what does this mean?',
+    confessOptions: [['You\'re mine now', ['Then it\'s official.', 'You\'re stuck with me.']], ['I really like you', ['I really, really like you too.']]],
+    confessAfter: ['Meet me at the window seat tonight? I have something for you.'],
+    // Once you're together.
+    loveLines: ['Hi, you :)', 'Player two has joined the game.', 'I took a photo of you earlier. You looked so cute.', 'Your brain on love: lots of dopamine. Mine too, apparently.', 'I saved you the good chair.'],
     skin: '#e2b08c', skinShade: '#c99272', hair: '#1f1a18', beard: '#2b211d', eyes: '#3a2418', lips: '#c0827a',
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
@@ -184,16 +211,8 @@ const CONFIG = {
     text: "welcome to your very own little house!\n\nenjoy :)",
   },
 
-  // The four hidden notes. Use \n for a new line.
-  notes: {
-    bed:     { title: 'Under your pillow',      text: '[Note 1 goes here.]' },
-    catbed:  { title: 'Under Betty\'s bed',     text: '[Note 2 goes here.]' },
-    shelf:   { title: 'Tucked inside a book',   text: '[Note 3 goes here.]' },
-    desk:    { title: 'A note on the desk',     text: '[Note 4 goes here.]' },
-  },
-
-  // Found on the window seat at night once all four notes are found.
-  finalLetter: { title: 'One last letter', text: '[Your final, special message goes here.]' },
+  // Given at the window seat at night, once you're together.
+  finalLetter: { title: 'For you', text: '[Your final, special message goes here.]' },
 
   // Framed photos in the house. Put image files next to index.html, e.g. src: 'photos/1.jpg'
   photos: [
@@ -366,10 +385,72 @@ function buildSprites() {
     p(23, 0, 5, 3, '#ffd34a'); p(25, 3, 1, 2, '#3a3a44'); p(23, 5, 5, 1, '#3a3a44');
     p(3, 2, 4, 3, '#5b7fbf'); p(3, 2, 4, 1, '#46659e'); p(8, 3, 3, 2, '#e0443a');
   });
-  SPR.deskNote = sprite(7, 5, p => { p(0, 0, 7, 5, '#fff8e8'); p(1, 1, 4, 1, '#b8a888'); p(1, 3, 5, 1, '#b8a888'); p(5, 1, 1, 1, '#e0445e'); });
   SPR.plant = sprite(12, 18, p => {
     p(2, 12, 8, 6, '#c0603a'); p(1, 12, 10, 2, '#d8764a');
     p(5, 4, 2, 8, '#3f9444'); disc(p, 3, 6, 3, '#4fae4a'); disc(p, 8, 4, 3, '#4fae4a'); disc(p, 6, 2, 2, '#6cc25c'); disc(p, 9, 9, 2, '#6cc25c');
+  });
+  SPR.vaseEmpty = sprite(14, 24, p => {
+    p(5, 6, 4, 6, '#7fb8d8'); p(4, 8, 6, 4, '#7fb8d8'); p(5, 6, 1, 5, '#b8e0f0'); p(5, 5, 4, 1, '#5e98b8');
+    p(0, 12, 14, 3, '#a8703f'); p(0, 12, 14, 1, '#c08a54'); p(1, 15, 12, 5, '#8a5a32'); p(5, 16, 4, 1, '#f0c040'); p(1, 20, 2, 4, '#6e4426'); p(11, 20, 2, 4, '#6e4426');
+  });
+  SPR.vaseFull = sprite(14, 24, p => {
+    p(5, 6, 4, 6, '#7fb8d8'); p(4, 8, 6, 4, '#7fb8d8'); p(5, 6, 1, 5, '#b8e0f0');
+    p(6, 3, 1, 4, '#3f9444'); p(4, 4, 1, 3, '#3f9444'); p(9, 4, 1, 3, '#3f9444');
+    disc(p, 3, 2, 1, '#f08fa8'); disc(p, 7, 1, 1, '#ffd34a'); disc(p, 10, 2, 1, '#e0445e'); disc(p, 5, 4, 1, '#ffffff'); disc(p, 9, 5, 1, '#b48cff');
+    p(3, 2, 1, 1, '#ffd0dc'); p(7, 1, 1, 1, '#fff0a0'); p(10, 2, 1, 1, '#ff8fa0');
+    p(0, 12, 14, 3, '#a8703f'); p(0, 12, 14, 1, '#c08a54'); p(1, 15, 12, 5, '#8a5a32'); p(5, 16, 4, 1, '#f0c040'); p(1, 20, 2, 4, '#6e4426'); p(11, 20, 2, 4, '#6e4426');
+  });
+  SPR.bouquet = sprite(9, 10, p => {
+    p(4, 4, 1, 3, '#3f9444'); p(2, 5, 1, 2, '#3f9444'); p(6, 5, 1, 2, '#3f9444');
+    disc(p, 2, 2, 1, '#f08fa8'); disc(p, 6, 2, 1, '#e0445e'); disc(p, 4, 1, 1, '#ffd34a'); p(4, 3, 1, 1, '#ffffff');
+    p(2, 6, 5, 4, '#fff4e4'); p(3, 9, 3, 1, '#fff4e4'); p(2, 7, 5, 1, '#f2b3c4');
+  });
+  // ---- his corner: games, cameras, science, neuroscience ----
+  SPR.pcDesk = sprite(44, 24, p => {
+    p(3, 0, 20, 13, '#2a2a33'); p(5, 1, 16, 10, '#0e1230'); p(11, 13, 4, 1, '#3a3a44'); p(8, 14, 10, 1, '#3a3a44');
+    p(31, 1, 10, 14, '#22222a'); p(32, 2, 7, 12, '#15151c'); p(31, 1, 10, 1, '#3a3a44');
+    p(5, 14, 2, 1, '#1e1e26'); p(19, 13, 4, 2, '#1e1e26'); p(24, 12, 4, 3, '#c83a4a'); p(25, 11, 2, 1, '#c83a4a'); p(25, 13, 2, 1, '#e8e8f0');
+    p(0, 15, 44, 1, '#6a6274'); p(0, 16, 44, 3, '#3b3540'); p(2, 19, 3, 5, '#2a2530'); p(39, 19, 3, 5, '#2a2530');
+    p(7, 15, 12, 1, '#1e1e26');
+  });
+  SPR.gamingChair = sprite(14, 20, p => {
+    p(3, 0, 8, 2, '#1e1e26'); p(2, 1, 10, 11, '#1e1e26'); p(5, 1, 4, 10, '#c83a4a'); p(6, 2, 2, 8, '#e0546a');
+    p(0, 9, 2, 5, '#2a2a33'); p(12, 9, 2, 5, '#2a2a33'); p(1, 11, 12, 4, '#2a2a33'); p(1, 11, 12, 1, '#3a3a44');
+    p(6, 15, 2, 3, '#55556a'); p(2, 18, 10, 1, '#3a3a44'); p(1, 19, 2, 1, '#1e1e26'); p(11, 19, 2, 1, '#1e1e26'); p(6, 19, 2, 1, '#1e1e26');
+  });
+  SPR.sciBench = sprite(42, 22, p => {
+    p(0, 11, 42, 3, '#e8e4dc'); p(0, 11, 42, 1, '#ffffff'); p(1, 14, 40, 6, '#7d8a96'); p(20, 14, 1, 6, '#5e6a76'); p(18, 16, 1, 2, '#d0d6dc'); p(22, 16, 1, 2, '#d0d6dc'); p(1, 20, 40, 2, '#5e6a76');
+    // microscope
+    p(2, 9, 8, 2, '#3a3a44'); p(7, 2, 2, 8, '#3a3a44'); p(3, 6, 5, 1, '#6a6a80'); p(4, 0, 3, 5, '#e8e8f0'); p(4, 0, 3, 1, '#3a3a44'); p(5, 5, 1, 1, '#3a3a44');
+    // flasks (liquid bubbles are animated on top)
+    p(15, 3, 2, 3, '#d8eef5'); p(14, 6, 4, 1, '#d8eef5'); p(13, 7, 6, 1, '#d8eef5'); p(12, 8, 8, 3, '#7ee08a'); p(13, 7, 6, 1, '#a8f0b0');
+    p(23, 3, 2, 4, '#d8eef5'); disc(p, 24, 8, 2, '#f08fc0'); p(23, 7, 1, 1, '#ffc0e0');
+    p(27, 5, 1, 6, '#d8eef5'); p(27, 8, 1, 3, '#8fd8ff');
+    // brain model on a stand
+    p(34, 8, 4, 2, '#8a6a4a'); p(32, 10, 8, 1, '#6e4426');
+    p(31, 2, 10, 6, '#f2a5b8'); p(32, 1, 8, 1, '#f2a5b8'); p(32, 8, 3, 0, '#f2a5b8');
+    p(32, 3, 2, 1, '#d97c96'); p(35, 4, 3, 1, '#d97c96'); p(37, 2, 2, 1, '#d97c96'); p(33, 6, 3, 1, '#d97c96'); p(36, 1, 1, 5, '#c86a86'); p(39, 6, 2, 2, '#e48aa4');
+    p(32, 2, 1, 1, '#ffd0dc');
+  });
+  SPR.neuronPoster = sprite(22, 13, p => {
+    p(0, 0, 22, 13, '#e8e4dc'); p(1, 1, 20, 11, '#1b2240');
+    p(3, 3, 1, 1, '#c86aa0'); p(4, 4, 1, 1, '#c86aa0'); p(2, 6, 3, 1, '#c86aa0'); p(3, 9, 1, 1, '#c86aa0'); p(4, 8, 1, 1, '#c86aa0'); p(6, 2, 1, 2, '#c86aa0');
+    disc(p, 6, 6, 1, '#ff8fc0'); p(6, 6, 1, 1, '#ffffff');
+    p(8, 6, 9, 1, '#8fd8ff'); p(9, 5, 2, 3, '#e8f4ff'); p(13, 5, 2, 3, '#e8f4ff');
+    p(17, 4, 1, 2, '#8fd8ff'); p(17, 7, 1, 2, '#8fd8ff'); p(18, 3, 1, 1, '#ffd34a'); p(18, 9, 1, 1, '#ffd34a'); p(18, 6, 1, 1, '#ffd34a');
+  });
+  SPR.polaroids = sprite(26, 10, p => {
+    p(0, 0, 26, 1, '#8a6a4a');
+    p(1, 1, 7, 8, '#fafaf4'); p(2, 2, 5, 4, '#9fd3e8'); p(2, 5, 5, 1, '#7cc55a');
+    p(10, 2, 7, 8, '#fafaf4'); p(11, 3, 5, 4, '#f2a46b'); p(13, 4, 2, 1, '#ffd34a');
+    p(19, 1, 7, 8, '#fafaf4'); p(20, 2, 5, 4, '#f6c4d2'); p(21, 3, 1, 1, '#e0445e'); p(23, 3, 1, 1, '#e0445e'); p(21, 4, 3, 1, '#e0445e'); p(22, 5, 1, 1, '#e0445e');
+    p(4, 0, 1, 2, '#e0443a'); p(13, 1, 1, 2, '#5b7fbf'); p(22, 0, 1, 2, '#ffd34a');
+  });
+  SPR.camera = sprite(12, 24, p => {
+    for (let i = 0; i < 12; i++) { p(5 - Math.floor(i / 3), 12 + i, 1, 1, '#3a3a44'); p(6 + Math.floor(i / 3), 12 + i, 1, 1, '#3a3a44'); }
+    p(5, 12, 2, 10, '#4a4a55'); p(4, 9, 4, 3, '#3a3a44');
+    p(1, 2, 10, 7, '#2a2a30'); p(3, 0, 4, 2, '#2a2a30'); p(1, 7, 10, 1, '#c75b78');
+    disc(p, 6, 5, 2, '#55556a'); p(5, 4, 2, 2, '#8fb8e8'); p(5, 4, 1, 1, '#ffffff'); p(1, 1, 2, 1, '#c83a4a'); p(9, 3, 1, 1, '#e8e8f0');
   });
   SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
   SPR.cowboy = fromRows([
@@ -502,75 +583,65 @@ function buildHouse() {
   m.seat = { x: 148, y: 44 };
   O({ spr: SPR.windowSeat, x: 135, y: 32, base: 44, solid: { x: 135, y: 34, w: 26, h: 10 },
       ix: 148, iy: 47, ir: 13, mx: 148, my: 22, label: () => isNight() ? 'Stargaze' : 'Sit',
-      sparkle: () => allFound() && !save.finalRead && isNight(), onInteract: windowSeatInteract });
+      sparkle: () => save.romanced && !save.finalRead && isNight(), onInteract: windowSeatInteract });
   // wind chimes by the left window
   m.chime = { x: 40, y: 2 };
   O({ x: 34, y: 2, tw: 12, th: 24, base: 33, draw: drawChime, ix: 40, iy: 38, ir: 10, mx: 40, my: 22, label: 'Chimes', onInteract: () => ringChime(false) });
   // bed (note under the pillow)
-  O({ spr: SPR.bed, x: 15, y: 32, base: 62, solid: { x: 15, y: 32, w: 16, h: 30 }, ix: 32, iy: 46, ir: 12, mx: 23, my: 30, label: () => save.found.bed ? 'Look' : 'Look',
-      sparkle: () => !save.found.bed,
-      onInteract: async () => {
-        if (save.found.bed) return say('Your cozy bed. You\'re not sleepy yet.');
-        await say('Your cozy bed. Something is poking out from under the pillow...');
-        await findNote('bed');
-      } });
+  O({ spr: SPR.bed, x: 15, y: 32, base: 62, solid: { x: 15, y: 32, w: 16, h: 30 }, ix: 32, iy: 46, ir: 12, mx: 23, my: 30, label: 'Look',
+      onInteract: () => say('Your cozy bed. You\'re not sleepy yet.') });
   // Betty's bed (note underneath)
-  O({ flat: true, spr: SPR.catBed, x: 34, y: 52, base: 61, ix: 42, iy: 57, ir: 11, mx: 42, my: 44, label: 'Look', sparkle: () => !save.found.catbed,
-      onInteract: async () => {
-        if (save.found.catbed) return say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`);
-        await say(`${CONFIG.petName}'s bed. There's a folded note peeking out from underneath!`);
-        await findNote('catbed');
-      } });
+  O({ flat: true, spr: SPR.catBed, x: 34, y: 52, base: 61, ix: 42, iy: 57, ir: 11, mx: 42, my: 44, label: 'Look',
+      onInteract: () => say(`${CONFIG.petName}'s favorite napping spot. It's covered in fur.`) });
   // desk with the notes
   const dx = 16, dy = 150;
   m.deskLamp = [dx + 27, dy + 2];
   O({ spr: SPR.desk, x: dx, y: dy, base: dy + 20, solid: { x: dx, y: dy + 6, w: 30, h: 14 }, ix: dx + 8, iy: dy + 19, ir: 12, mx: dx + 8, my: dy - 6,
-      label: () => save.found.desk ? 'Look' : 'Read', sparkle: () => !save.found.desk,
-      onInteract: async () => {
-        if (save.found.desk) return say('Your desk. The note is safe with you now.');
-        await say('There\'s a folded note on the desk with your name on it.');
-        await findNote('desk');
-      } });
-  O({ getSpr: () => save.found.desk ? null : SPR.deskNote, x: dx + 5, y: dy + 3, base: dy + 21 });
+      label: 'Look', onInteract: () => say('Your desk. Pens, a lamp, and... a suspicious pink note.') });
   O({ spr: SPR.nudesNote, x: dx + 13, y: dy + 2, base: dy + 21, ix: dx + 18, iy: dy + 7, ir: 9, mx: dx + 18, my: dy - 17, label: 'Read', tag: 'nudes', priority: true,
       onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
   O({ spr: SPR.plant, x: 145, y: 186, base: 204, solid: { x: 146, y: 196, w: 10, h: 8 } });
+  // side table with a vase (the bouquet appears after your talks)
+  O({ getSpr: () => bouquetReady() && !save.hasBouquet && !save.romanced ? SPR.vaseFull : SPR.vaseEmpty, x: 146, y: 84, base: 104, solid: { x: 147, y: 96, w: 12, h: 8 },
+      ix: 153, iy: 106, ir: 11, mx: 153, my: 76, label: () => bouquetReady() && !save.hasBouquet && !save.romanced ? 'Take' : 'Look',
+      sparkle: () => bouquetReady() && !save.hasBouquet && !save.romanced, onInteract: vaseInteract });
 
-  // ---- his corner ----
+  // ---- his corner: games, cameras, science, neuroscience ----
   m.fairy = { y: ROOM_SPLIT + 8 };
   O({ x: 13, y: ROOM_SPLIT + 6, base: ROOM_SPLIT + 7, draw: drawFairyLights });
-  O({ flat: true, spr: SPR.usFrame, x: 139, y: ROOM_SPLIT + 9, base: ROOM_SPLIT + 21, ix: 146, iy: HIS_FLOOR + 6, ir: 9, mx: 146, my: ROOM_SPLIT + 2, label: 'Look',
-      onInteract: () => say('A little drawing of a heart. He drew it himself, you can tell.') });
-  O({ spr: SPR.bookshelf, x: 16, y: HIS_FLOOR - 26, base: HIS_FLOOR + 8, solid: { x: 16, y: HIS_FLOOR, w: 24, h: 8 },
-      ix: 28, iy: HIS_FLOOR + 12, ir: 12, mx: 28, my: HIS_FLOOR - 34, label: 'Look', sparkle: () => !save.found.shelf,
-      onInteract: async () => {
-        if (save.found.shelf) return say('His bookshelf. A few of these are definitely yours.');
-        await say('His bookshelf. One of the books has a note sticking out of it...');
-        await findNote('shelf');
-      } });
-  O({ spr: SPR.armchair, x: 42, y: HIS_FLOOR - 4, base: HIS_FLOOR + 14, solid: { x: 45, y: HIS_FLOOR + 6, w: 16, h: 8 },
-      ix: 53, iy: HIS_FLOOR + 18, ir: 11, mx: 53, my: HIS_FLOOR - 12, label: 'Look',
-      onInteract: () => say(['His comfy reading chair.', 'There\'s a blanket on it that smells like him.']) });
-  m.floorLamp = [126, HIS_FLOOR - 16];
-  O({ spr: SPR.floorLamp, x: 121, y: HIS_FLOOR - 18, base: HIS_FLOOR + 12, solid: { x: 123, y: HIS_FLOOR + 8, w: 6, h: 4 } });
-  m.record = { x: 146, y: HIS_FLOOR + 2 };
-  O({ spr: SPR.recordPlayer, x: 136, y: HIS_FLOOR - 4, base: HIS_FLOOR + 14, solid: { x: 137, y: HIS_FLOOR + 4, w: 18, h: 10 },
-      ix: 146, iy: HIS_FLOOR + 18, ir: 12, mx: 146, my: HIS_FLOOR - 12, label: 'Play', onInteract: playRecord });
+  // wall: polaroids (left) and a neuron poster (right)
+  O({ flat: true, spr: SPR.polaroids, x: 20, y: ROOM_SPLIT + 7, base: ROOM_SPLIT + 17, ix: 30, iy: HIS_FLOOR + 22, ir: 6, mx: 30, my: ROOM_SPLIT, label: 'Look', onInteract: polaroidsInteract });
+  O({ flat: true, spr: SPR.neuronPoster, x: 120, y: ROOM_SPLIT + 6, base: ROOM_SPLIT + 15, ix: 131, iy: HIS_FLOOR + 12, ir: 5, mx: 131, my: ROOM_SPLIT - 1, label: 'Look',
+      onInteract: () => say(['A poster of a neuron. He has labelled it "my favourite cell".', 'Signals jump between neurons in less than a thousandth of a second.']) });
+  // gaming PC
+  const pcx = 16, pcy = HIS_FLOOR - 16;
+  m.monitor = [pcx + 13, pcy + 6];
+  m.record = { x: pcx + 13, y: pcy + 2 };
+  O({ draw: () => drawPC(pcx, pcy), x: pcx, y: pcy, tw: 44, th: 24, base: pcy + 24, solid: { x: pcx, y: HIS_FLOOR, w: 44, h: 8 },
+      ix: 46, iy: HIS_FLOOR + 22, ir: 10, mx: pcx + 13, my: pcy - 8, label: 'Play', onInteract: playGame });
+  O({ spr: SPR.gamingChair, x: 22, y: HIS_FLOOR + 2, base: HIS_FLOOR + 22, solid: { x: 23, y: HIS_FLOOR + 16, w: 12, h: 6 },
+      ix: 29, iy: HIS_FLOOR + 30, ir: 8, mx: 29, my: HIS_FLOOR - 6, label: 'Look',
+      onInteract: () => say(['His gaming chair. It\'s still warm.', `${CONFIG.petName} has definitely been napping on it.`]) });
+  // science bench
+  const bx = 116, by = HIS_FLOOR - 10;
+  O({ draw: () => drawBench(bx, by), x: bx, y: by, base: by + 22, solid: { x: bx, y: HIS_FLOOR + 2, w: 42, h: 10 } });
+  const benchSpot = (x0, w, label, lines) => O({ draw: () => { }, x: bx + x0, y: by, tw: w, th: 14, base: by + 22,
+      ix: bx + x0 + w / 2, iy: HIS_FLOOR + 18, ir: 7, mx: bx + x0 + w / 2, my: by - 8, label, onInteract: () => say(lines) });
+  benchSpot(1, 10, 'Look', ['His microscope. The slide says "neurons (very small)".', 'You peek in. Tiny branching cells, glowing green. Pretty.']);
+  benchSpot(12, 17, 'Look', ['Bubbling flasks of very colourful liquid.', 'A sticky note says: "do not drink. (abby, this means you)"']);
+  benchSpot(30, 12, 'Look', ['A model brain.', 'Someone has put a tiny sticker on one part that says "the bit that likes Abby".']);
+  // camera on a tripod
+  O({ spr: SPR.camera, x: 22, y: HIS_FLOOR + 52, base: HIS_FLOOR + 76, solid: { x: 25, y: HIS_FLOOR + 72, w: 8, h: 4 },
+      ix: 40, iy: HIS_FLOOR + 72, ir: 10, mx: 28, my: HIS_FLOOR + 44, label: 'Photo', onInteract: takePhoto });
   O({ spr: SPR.plant, x: 145, y: PH - 34, base: PH - 16, solid: { x: 146, y: PH - 24, w: 10, h: 8 } });
-  // him
-  const meX = 104, meY = HIS_FLOOR + 50;
-  m.me = { x: meX, y: meY };
-  O({ draw: () => {
-        shadow(meX, meY, 10);
-        const w = Math.hypot(game.player.x - meX, game.player.y - meY) < 48 && Math.floor(game.time * 3) % 2;
-        blitChar(w ? SPR.meWave : SPR.me, meX, meY, 10.5, 30);
-      }, x: meX - 8, y: meY - 24, tw: 16, th: 24, base: meY,
-      solid: { x: meX - 4, y: meY - 4, w: 8, h: 4 }, ix: meX, iy: meY - 5, ir: 14, mx: meX, my: meY - 30, label: 'Talk',
-      onInteract: async () => {
-        hearts(meX, meY - 24, 4);
-        if (!save.foundMe) { save.foundMe = true; persist(); return say(CONFIG.me.firstLines); }
-        const l = CONFIG.me.lines; return say(l[Math.floor(Math.random() * l.length)]);
-      } });
+  // him (at night, once you're together, he waits by the window seat)
+  const me = m.me = { x: 104, y: HIS_FLOOR + 50, hx: 104, hy: HIS_FLOOR + 50 };
+  m.meObj = O({ draw: () => {
+        shadow(me.x, me.y, 10);
+        const w = Math.hypot(game.player.x - me.x, game.player.y - me.y) < 48 && Math.floor(game.time * 3) % 2;
+        blitChar(w ? SPR.meWave : SPR.me, me.x, me.y, 10.5, 30);
+      }, x: me.x - 8, y: me.y - 24, tw: 16, th: 24, base: me.y,
+      ix: me.x, iy: me.y - 5, ir: 14, mx: me.x, my: me.y - 30, label: 'Talk', onInteract: meInteract });
   return m;
 }
 
@@ -585,9 +656,6 @@ try {
   if (s) save = Object.assign(save, s);
 } catch (e) { }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
-const NOTE_KEYS = ['bed', 'catbed', 'shelf', 'desk'];
-const foundCount = () => NOTE_KEYS.filter(k => save.found[k]).length;
-const allFound = () => foundCount() === NOTE_KEYS.length;
 
 /* =====================================================================
    UI: dialog, choices, letter, photo, sky
@@ -656,7 +724,7 @@ function showLetter(title, body, art) {
 
 function showPhoto(i) {
   return new Promise(res => {
-    const ph = CONFIG.photos[i], el = $('photo'), im = $('photo-img');
+    const ph = typeof i === 'object' ? i : CONFIG.photos[i], el = $('photo'), im = $('photo-img');
     if (ph.src) { im.src = ph.src; im.classList.remove('hidden'); $('photo-empty').classList.add('hidden'); }
     else { im.classList.add('hidden'); $('photo-empty').classList.remove('hidden'); }
     $('photo-cap').textContent = ph.caption || '';
@@ -910,36 +978,177 @@ function floatText(x, y, text) { game.floats.push({ x, y, text, life: 1.4 }); }
 /* =====================================================================
    Interactions
    ===================================================================== */
-async function findNote(key) {
-  const n = CONFIG.notes[key];
-  await showLetter(n.title, n.text);
-  save.found[key] = true; persist(); updateHud();
-  hearts(game.player.x, game.player.y - 22, 4);
-  const c = foundCount();
-  if (c < NOTE_KEYS.length) {
-    await say('You found a note!');
-  } else if (!save.finalRead) {
-    const lines = ['That was the last note!'];
-    if (isNight()) lines.push('The window seat looks extra cozy tonight. Go and curl up there.');
-    else lines.push('There\'s one more surprise, but it only appears after dark.', 'Tip: tap the sun in the corner to skip to nighttime.');
-    await say(lines);
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const bouquetReady = () => (save.talks || 0) >= CONFIG.me.story.length;
+
+// Where he stands: in his corner, or by the window seat on the big night.
+function placeMe() {
+  const m = game.maps.house, me = m.me, o = m.meObj;
+  const atSeat = save.romanced && !save.finalRead && isNight();
+  const tx = atSeat ? 128 : me.hx, ty = atSeat ? 58 : me.hy;
+  if (me.x === tx && me.y === ty) return;
+  me.x = tx; me.y = ty;
+  Object.assign(o, { x: tx - 8, y: ty - 24, base: ty, ix: tx, iy: ty - 5, mx: tx, my: ty - 30 });
+}
+
+async function meInteract() {
+  const me = game.map.me, C = CONFIG.me;
+  if (save.romanced) {
+    hearts(me.x, me.y - 24, 4);
+    if (isNight() && !save.finalRead) { await say(['There you are :)', 'Come sit with me.']); return windowSeatInteract(); }
+    return say(pickOne(C.loveLines));
   }
+  if (save.hasBouquet) return confess();
+  const n = save.talks || 0;
+  if (n < C.story.length) {
+    const ready = n === 0 || game.time - (game.lastTalk ?? -999) > 25 || game.didOther;
+    if (!ready) return say(pickOne(C.busy));
+    const st = C.story[n];
+    await say(st.lines);
+    const i = await choose(st.ask, st.options.map(o => o[0]));
+    await say(st.options[i][1]);
+    if (st.after) await say(st.after);
+    save.talks = n + 1; persist(); updateHud();
+    game.lastTalk = game.time; game.didOther = false;
+    return;
+  }
+  return say([pickOne(C.waiting), '(He seems a little shy around you lately. Maybe some flowers would help...)']);
+}
+
+async function confess() {
+  const me = game.map.me, C = CONFIG.me;
+  game.holding = null;
+  await say(C.confess);
+  const i = await choose(C.confessAsk, C.confessOptions.map(o => o[0]));
+  save.romanced = true; save.hasBouquet = false; persist(); updateHud();
+  hearts(me.x, me.y - 24, 8); hearts(game.player.x, game.player.y - 24, 5);
+  [4, 6, 7, 9, 11, 9, 11, 13].forEach((n, k) => Sound.bell(noteFreq(n), 0.08, k * 0.16, true));
+  await say(C.confessOptions[i][1]);
+  await say(C.confessAfter);
+}
+
+async function vaseInteract() {
+  if (bouquetReady() && !save.hasBouquet && !save.romanced) {
+    save.hasBouquet = true; persist(); game.holding = SPR.bouquet; updateHud();
+    return say(['A bouquet of fresh flowers.', 'You pick them up. He might like these...']);
+  }
+  if (save.hasBouquet) return say('You\'re holding the flowers. Go find him!');
+  if (save.romanced) return say('An empty vase. The flowers are with him now.');
+  return say('A little vase on a side table. It could use some flowers.');
+}
+
+const GAME_TUNE = [7, 9, 11, 9, 7, 4, 7, 9, 11, 14, 11, 9, 7, 9, 4, 7];
+async function playGame() {
+  if (game.recordT > 0) return say('The game is still going!');
+  const k = await choose('Play a round of his game?', ['Play', 'Not now']);
+  if (k === 1) return;
+  game.recordT = GAME_TUNE.length * 0.2; game.noteT = 0;
+  GAME_TUNE.forEach((n, i) => Sound.bell(noteFreq(n), 0.06, i * 0.2));
+  if (save.sound === false) floatText(m_monitorX(), HIS_FLOOR - 20, 'Turn on \u266A to listen');
+  await sleep(GAME_TUNE.length * 200);
+  const r = pickOne([
+    ['You beat his high score.', 'He\'s going to be so annoyed. (He\'s going to be so proud.)'],
+    ['Game over. The boss wins again.', 'Maybe this is why he was stuck for three days.'],
+    ['New high score!', 'You type ABBY into the leaderboard. Right above his name.'],
+  ]);
+  if (r[0] !== 'Game over. The boss wins again.') hearts(game.player.x, game.player.y - 24, 3);
+  await say(r);
+}
+const m_monitorX = () => game.maps.house.monitor[0];
+
+function drawPC(x, y) {
+  const T = game.time, playing = game.recordT > 0;
+  blit(SPR.pcDesk, x, y);
+  // the game on screen: a little hero hopping over blocks
+  const sx = x + 5, sy = y + 1;
+  ctx.fillStyle = '#1a2050'; ctx.fillRect(sx, sy, 16, 10);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + 3, sy + 2, 1, 1); ctx.fillRect(sx + 12, sy + 1, 1, 1);
+  ctx.fillStyle = '#3fae5a'; ctx.fillRect(sx, sy + 8, 16, 2);
+  const sp = playing ? 14 : 7, off = (T * sp) % 20;
+  ctx.fillStyle = '#c77a3a';
+  for (const bx of [4, 14, 24]) { const px = Math.round(sx + bx - off); if (px >= sx && px <= sx + 14) ctx.fillRect(px, sy + 6, 2, 2); }
+  const hop = Math.abs(Math.sin(T * (playing ? 6 : 3))) * 3;
+  ctx.fillStyle = '#ff8fb0'; ctx.fillRect(sx + 5, Math.round(sy + 5 - hop), 2, 3);
+  if (Math.floor(T * 2) % 2) { ctx.fillStyle = '#ffd34a'; ctx.fillRect(sx + 11, sy + 3, 1, 1); }
+  // RGB tower
+  for (const [fx, fy, i] of [[x + 33, y + 3, 0], [x + 33, y + 8, 1]]) {
+    ctx.fillStyle = `hsl(${(T * 70 + i * 60) % 360},90%,62%)`; ctx.fillRect(fx, fy, 4, 4);
+    ctx.fillStyle = '#15151c'; ctx.fillRect(fx + 1 + (Math.floor(T * 12 + i) % 2), fy + 1, 1, 1);
+  }
+  ctx.fillStyle = `hsl(${(T * 70 + 180) % 360},90%,62%)`; ctx.fillRect(x + 39, y + 2, 1, 12);
+  // keyboard glow
+  for (let k = 0; k < 12; k++) { ctx.fillStyle = `hsl(${(T * 90 + k * 30) % 360},80%,60%)`; ctx.fillRect(x + 7 + k, y + 15, 1, 1); }
+}
+
+function drawBench(x, y) {
+  const T = game.time;
+  blit(SPR.sciBench, x, y);
+  // bubbles rising from the flasks
+  for (let i = 0; i < 3; i++) {
+    const k = (T * 0.8 + i / 3) % 1;
+    ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = '#c8f5d0'; ctx.fillRect(Math.round(x + 15 + Math.sin(T * 3 + i) * 1.2), Math.round(y + 3 - k * 7), 1, 1);
+    ctx.fillStyle = '#ffd0ec'; ctx.fillRect(Math.round(x + 23 + Math.sin(T * 2.5 + i * 2)), Math.round(y + 3 - ((k + 0.5) % 1) * 6), 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  const g = 0.5 + 0.5 * Math.sin(T * 2);
+  ctx.fillStyle = `rgba(160,255,170,${0.25 + 0.25 * g})`; ctx.fillRect(x + 13, y + 9, 8, 3);
+}
+
+async function polaroidsInteract() {
+  await say(['Polaroids he took.', 'Sunsets, Betty, and a blurry one of you mid-laugh.']);
+  if (save.snap) { await say('Your photo is pinned up there too now.'); await showPhoto({ src: save.snap, caption: 'Pinned to his wall :)' }); }
+}
+
+// The camera on the tripod takes a real snapshot of the game around Abby.
+function snapPhoto() {
+  const z = view.z, P = game.player, me = game.map.me;
+  let cx = P.x, cy = P.y - 12;
+  const withHim = me && Math.hypot(me.x - P.x, me.y - P.y) < 56;
+  if (withHim) { cx = (P.x + me.x) / 2; cy = (P.y + me.y) / 2 - 12; }
+  const size = Math.min(Math.round(76 * z), canvas.width, canvas.height);
+  const sx = clamp(Math.round((cx - view.camX) * z - size / 2), 0, canvas.width - size);
+  const sy = clamp(Math.round((cy - view.camY) * z - size / 2), 0, canvas.height - size);
+  const N = 240, out = makeCanvas(N, N), c = out.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(canvas, sx, sy, size, size, 0, 0, N, N);
+  c.fillStyle = 'rgba(255,190,140,0.1)'; c.fillRect(0, 0, N, N);
+  const v = c.createRadialGradient(N / 2, N / 2, N * 0.3, N / 2, N / 2, N * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,20,10,0.35)'); c.fillStyle = v; c.fillRect(0, 0, N, N);
+  const d = new Date(), stamp = `'${String(d.getFullYear()).slice(2)} ${d.getMonth() + 1} ${d.getDate()}`;
+  c.font = 'bold 14px monospace'; c.textAlign = 'right'; c.fillStyle = '#ff9a3a'; c.fillText(stamp, N - 10, N - 10);
+  return { src: out.toDataURL('image/jpeg', 0.85), withHim };
+}
+async function takePhoto() {
+  const k = await choose('Set the self-timer and take a photo?', ['Say cheese!', 'Not now']);
+  if (k === 1) return;
+  const P = game.player;
+  P.dir = 'down';
+  for (const n of ['3', '2', '1']) { floatText(P.x, P.y - 30, n); Sound.bell(noteFreq(4), 0.05, 0); await sleep(650); }
+  game.floats.length = 0; await sleep(60);
+  const shot = snapPhoto();
+  game.flash = 1; Sound.bell(noteFreq(11), 0.07, 0); Sound.bell(noteFreq(9), 0.05, 0.06);
+  save.snap = shot.src; persist();
+  await sleep(450);
+  await showPhoto({ src: shot.src, caption: shot.withHim ? 'Us :)' : (save.romanced ? 'My favourite person.' : 'You, in his room. Cute.') });
+  if (shot.withHim && !save.romanced) await say('(He pretends not to look at the photo. He is definitely looking at the photo.)');
 }
 
 async function windowSeatInteract() {
   const P = game.player, s = game.map.seat;
   if (!isNight()) {
     const lines = ['A cozy window seat with soft cushions.', 'The stars would look lovely from here tonight.'];
-    if (allFound() && !save.finalRead) lines.push('Something tells you to come back after dark.');
+    if (save.romanced && !save.finalRead) lines.push('He said to meet him here tonight.');
     return say(lines);
   }
   P.dir = 'up';
-  if (allFound() && !save.finalRead) {
-    await say(['You curl up on the window seat and look out at the night...', 'Wait. There\'s a letter tucked under the cushion!']);
+  if (save.romanced && !save.finalRead) {
+    await say(['You curl up next to him on the window seat.', 'He hands you a folded letter.', 'Read it now. I\'ll wait.']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
     hearts(s.x, s.y - 22, 6);
-    await say('Look up. The stars have something to show you too.');
+    await say(['Now look up. The stars have something to show you too.']);
   } else {
     await say(['You curl up on the window seat and look out at the sky...', `${moonName()} tonight.`]);
   }
@@ -1095,6 +1304,7 @@ function findTarget() {
 async function interact() {
   const t = game.target; if (!t || game.busy) return;
   game.busy = true;
+  if (t !== game.map.meObj) game.didOther = true;
   try { await t.onInteract(); } finally { game.busy = false; }
 }
 
@@ -1167,7 +1377,7 @@ function tapWorld(wx, wy) {
     const spr = o.getSpr ? o.getSpr() : o.spr, bw = o.tw || (spr && spr.width), bh = o.th || (spr && spr.height);
     if (bw && wx >= o.x && wx <= o.x + bw && wy >= o.y && wy <= Math.max(o.base, o.y + bh)) d = Math.min(d, 6);
     if (o.priority && spr && wx >= o.x - 2 && wx <= o.x + spr.width + 1 && wy >= o.y - 2 && wy <= o.y + spr.height + 1) d = 0;
-    if (d < (o.ir || 12) + 8) consider({ o, x: o.ix, y: o.iy, run: () => o.onInteract() }, d);
+    if (d < (o.ir || 12) + 8) consider({ o, x: o.ix, y: o.iy, run: () => { if (o !== m.meObj) game.didOther = true; return o.onInteract(); } }, d);
   }
   const c = game.cat;
   if (c.map === m.name) { const d = Math.hypot(wx - c.x, wy - (c.y - 4)); if (d < 14) consider({ animal: c, x: c.x, y: c.y - 3, run: petCat }, d - 2); }
@@ -1295,6 +1505,8 @@ function update(dt) {
     if (game.emberT <= 0) { game.emberT = 0.3 + Math.random() * 0.4; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 4, vx: (Math.random() - 0.5) * 4, vy: -8 - Math.random() * 5, life: 0.5 + Math.random() * 0.3, max: 0.8 }); }
   }
   if (game.toast) game.toast.t += dt;
+  if (game.flash > 0) game.flash -= dt * 2.2;
+  placeMe();
   if (game.recordT > 0) {
     game.recordT -= dt; game.noteT -= dt;
     if (game.noteT <= 0 && m.record) { game.noteT = 0.68; game.particles.push({ type: 'note', x: m.record.x + (Math.random() - 0.5) * 8, y: m.record.y - 6, vx: (Math.random() - 0.5) * 8, vy: -12, life: 1.4, max: 1.4 }); }
@@ -1399,7 +1611,7 @@ function render() {
     const amt = dark * 0.58;
     lctx.fillStyle = `rgba(14,18,52,${amt})`; lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
-    const lights = [[P.x, P.y - 10, 40, 0.6], [m.deskLamp[0], m.deskLamp[1], 56, 0.9], [m.floorLamp[0], m.floorLamp[1], 56, 0.9],
+    const lights = [[P.x, P.y - 10, 40, 0.6], [m.deskLamp[0], m.deskLamp[1], 56, 0.9], [m.monitor[0], m.monitor[1], 44, 0.8],
       [m.campfire.x, m.campfire.y - 4, 88 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95], [88, m.fairy.y + 4, 70, 0.75]];
     for (const w of m.windows) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
     for (const [x, y, r, a] of lights) {
@@ -1417,7 +1629,7 @@ function render() {
     }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
-    const warm = [[m.deskLamp[0], m.deskLamp[1], 30, '255,190,90'], [m.floorLamp[0], m.floorLamp[1], 30, '255,190,90'], [88, m.fairy.y + 4, 60, '255,170,200']];
+    const warm = [[m.deskLamp[0], m.deskLamp[1], 30, '255,190,90'], [m.monitor[0], m.monitor[1], 26, '110,160,255'], [88, m.fairy.y + 4, 60, '255,170,200']];
     for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${col},${0.2 * dark})`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -1425,6 +1637,7 @@ function render() {
     }
     ctx.globalCompositeOperation = 'source-over';
   }
+  if (game.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, game.flash)})`; ctx.fillRect(camX, camY, view.w + 2, view.h + 2); }
   // little labels on things
   ctx.textAlign = 'center'; ctx.font = "8px 'Patrick Hand', cursive";
   for (const o of m.objects) if (o.tag) {
@@ -1451,12 +1664,13 @@ function render() {
 let hudCache = '';
 function updateHud() {
   $('hud-sound').textContent = save.sound === false ? '\u266a Off' : '\u266a On';
-  const n = foundCount();
   const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
   const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
   let goal = '';
-  if (allFound() && !save.finalRead) goal = isNight() ? '\u2728 Curl up on the window seat' : '\u2728 Tap \u2600 to skip to night';
-  const key = n + tLabel + goal;
+  if (bouquetReady() && !save.hasBouquet && !save.romanced) goal = '\u273F Bring him some flowers';
+  else if (save.hasBouquet && !save.romanced) goal = '\u273F Give him the bouquet';
+  else if (save.romanced && !save.finalRead) goal = isNight() ? '\u2728 Meet him at the window seat' : '\u2728 Tap \u2600 to skip to night';
+  const key = tLabel + goal;
   if (key === hudCache) return; hudCache = key;
   $('hud-time').textContent = tLabel;
   $('goal').textContent = goal; $('goal').classList.toggle('hidden', !goal);
@@ -1496,6 +1710,7 @@ function init() {
   buildSprites();
   game.maps.house = buildHouse();
   game.map = game.maps.house;
+  if (save.hasBouquet && !save.romanced) game.holding = SPR.bouquet;
   Object.assign(game.player, { x: 88, y: 120, dir: 'down' });
   Object.assign(game.cat, { x: 64, y: 124, map: 'house' });
   resize();
