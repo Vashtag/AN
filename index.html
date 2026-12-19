@@ -334,6 +334,7 @@ function buildSprites() {
   const PAL_CAT = { K: '#2a2731', k: '#3b3843', W: '#f6f4f0', E: '#d6e04a', p: '#f0a0b0' };
   const CAT_ROWS = [['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '...W..W...W.....'], ['..K...K.........', '..KK.KK.........', '.KKKKKK.......K.', '.KEKKEKK.....KK.', '.KKKpKKK.....K..', '..KWWWKKKKKKKK..', '..WWWWWKKKKKKK..', '...WWWWWWWWWK...', '...KW.KK..WK....', '....W..W..W.....']];
   SPR.cat = { left: CAT_ROWS.map(r => fromRows(r, PAL_CAT, '#120f16')) }; SPR.cat.right = SPR.cat.left.map(mirror);
+  SPR.catSleep = fromRows(['..K.K.........', '.KKKKK..KKKK..', 'KKkKkKKKKKKKK.', 'KKKpKKKKKKKKKK', '.WWWWKKKKKKKKK', '..WWWWWWWWWKK.', 'KKKKKKKKKKKK..'], PAL_CAT, '#120f16');
 
 
   SPR.heart = fromRows(['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], { '#': '#ff5f7e' }, '#7a1f33');
@@ -1612,7 +1613,7 @@ function update(dt) {
 
   // cat
   const c = game.cat;
-  if (c.map === m.name) {
+  if (c.map === m.name && !game.catSleep) {
     c.petT = Math.max(0, c.petT - dt);
     const [fx, fy] = DIRV[P.dir];
     const tx = P.x - fx * 16 + (fy ? 10 : 0), ty = P.y - fy * 12 + 1;
@@ -1705,7 +1706,8 @@ function render() {
     if (game.holding) blit(game.holding, P.x - game.holding.width / 2 + 1, P.y - 30);
   } });
   const c = game.cat;
-  if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blitChar(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x, c.y + 1, 9, 11); } });
+  if (c.map === m.name && game.catSleep) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blitChar(SPR.catSleep, c.x, c.y + 1, 7, 7); } });
+  else if (c.map === m.name) list.push({ base: c.y, draw: () => { shadow(c.x, c.y, 9); blitChar(SPR.cat[c.dir][c.moving ? Math.floor(c.anim * 8) % 2 : 0], c.x, c.y + 1, 9, 11); } });
   list.sort((a, b) => a.base - b.base);
   for (const e of list) e.draw();
 
@@ -1726,6 +1728,7 @@ function render() {
     else if (p.type === 'spark') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(250,255,170,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); ctx.fillStyle = `rgba(220,255,120,${a * 0.35})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3); }
     else if (p.type === 'note') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1) * (p.small ? 0.7 : 1); blit(p.small ? SPR.noteSmall : SPR.note, p.x - 2, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
+    else if (p.type === 'z') { ctx.globalAlpha = clamp(p.life / 0.6, 0, 1) * 0.9; ctx.fillStyle = '#e8ecff'; const x = Math.round(p.x), y = Math.round(p.y), s2 = p.big ? 4 : 3; ctx.fillRect(x, y, s2 + 1, 1); for (let i = 1; i < s2; i++) ctx.fillRect(x + s2 - i, y + i, 1, 1); ctx.fillRect(x, y + s2, s2 + 1, 1); ctx.globalAlpha = 1; }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1748,6 +1751,7 @@ function render() {
     if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 4, (m.outdoor ? 78 : 88) + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
     if (m.fairy) lights.push([88, m.fairy.y + 4, 70, 0.75]);
     for (const w of m.windows || []) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
+    if (m.tent && game.lantern) lights.push([m.tent.x + 15, m.tent.y + 16, 30 + Math.sin(T * 3) * 1.5, 0.85]);
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
       if (sx < -r || sy < -r || sx > lw + r || sy > lh + r) continue;
@@ -1767,6 +1771,7 @@ function render() {
     if (m.deskLamp) warm.push([m.deskLamp[0], m.deskLamp[1], 30, '255,190,90']);
     if (m.monitor) warm.push([m.monitor[0], m.monitor[1], 26, '110,160,255']);
     if (m.fairy) warm.push([88, m.fairy.y + 4, 60, '255,170,200']);
+    if (m.tent && game.lantern) warm.push([m.tent.x + 15, m.tent.y + 14, 26, '255,180,80']);
     for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${col},${0.2 * dark})`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -1831,7 +1836,7 @@ function startGame() {
   Sound.init();
   game.started = true;
   $('title').classList.add('hidden');
-  $('hud').classList.remove('hidden');
+  if (!game.scene) $('hud').classList.remove('hidden');
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
@@ -1884,7 +1889,8 @@ function buildCamp() {
   // trees around the clearing
   for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [10, 190, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
     O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
-  O({ spr: SPR.tent, x: 108, y: 82, base: 104 });
+  m.tent = { x: 108, y: 82 };
+  O({ x: 108, y: 82, base: 104, draw: drawTent });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -1927,6 +1933,22 @@ function updateCamp(dt, m) {
   if (game.starIn <= 0 && !game.shoot) { game.shoot = { t: 0, x: 0.15 + Math.random() * 0.5, y: 0.03 + Math.random() * 0.1 }; game.starIn = 18 + Math.random() * 20; }
   if (game.shoot && (game.shoot.t += dt) > 1.1) game.shoot = null;
   if (game.meHeart > 0) game.meHeart -= dt;
+  // Abby's marshmallow
+  if (game.abbyEat) {
+    const e = game.abbyEat, prev = e.t; e.t += dt;
+    if (prev < 0.45 && e.t >= 0.45) { Sound.bell(noteFreq(7), 0.035, 0, true); hearts(game.player.x + 2, game.player.y - 26, 1); }
+    if (prev < 1.0 && e.t >= 1.0) game.abbyPhase = -Math.PI / 2 - game.time * 0.35;   // a fresh white one
+    if (e.t > 1.6) game.abbyEat = null;
+  }
+  // Betty snoozing
+  if (game.catSleep && (game.zT = (game.zT || 0) - dt) <= 0) {
+    game.zT = 1.1; const cat = game.cat;
+    game.particles.push({ type: 'z', x: cat.x - 7, y: cat.y - 6, vx: -2.5, vy: -5, life: 2.2, max: 2.2, big: Math.random() < 0.4 });
+  }
+  if (game.moonGlow > 0) game.moonGlow = Math.max(0, game.moonGlow - dt * 0.4);
+  if (game.twinkle > 0) game.twinkle = Math.max(0, game.twinkle - dt * 0.5);
+  for (const st of m.stars) if (st.spark > 0) st.spark = Math.max(0, st.spark - dt * 1.2);
+  if (game.constel && (game.constel.t += dt) > 7) game.constel = null;
 }
 // Taps in the campfire scene: the fire flares up, and he looks over at her.
 function campTap(wx, wy) {
@@ -1937,8 +1959,60 @@ function campTap(wx, wy) {
     for (let i = 0; i < 6; i++) Sound.crackle(0.06 + Math.random() * 0.04, i * 0.05 + Math.random() * 0.04);
   } else if (Math.abs(wx - me.x) < 10 && wy > me.y - 24 && wy < me.y + 4) {
     if (!(game.meHeart > 0)) { game.meHeart = 1.2; hearts(me.x - 3, me.y - 22, 1); Sound.bell(noteFreq(9), 0.04, 0, true); }
+    return;
+  }
+  const P = game.player, cat = game.cat;
+  if (Math.abs(wx - cat.x) < 8 && wy > cat.y - 11 && wy < cat.y + 3) {                          // Betty naps (or wakes)
+    game.catSleep = !game.catSleep;
+    if (game.catSleep) { hearts(cat.x, cat.y - 10, 1); Sound.bell(noteFreq(2), 0.03, 0, true); Sound.bell(noteFreq(4), 0.025, 0.18, true); game.zT = 0.6; cat.moving = false; }
+    else { game.particles = game.particles.filter(p => p.type !== 'z'); Sound.bell(noteFreq(8), 0.03, 0, true); }
+    return;
+  }
+  if (Math.abs(wx - P.x) < 9 && wy > P.y - 24 && wy < P.y + 3) {               // Abby eats her marshmallow
+    if (!game.abbyEat) game.abbyEat = { t: 0 };
+    return;
+  }
+  const t = m.tent;
+  if (wx > t.x + 1 && wx < t.x + 29 && wy > t.y && wy < t.y + 22) {           // lantern in the tent
+    game.lantern = !game.lantern; Sound.bell(noteFreq(game.lantern ? 10 : 6), 0.03, 0, true);
+    return;
+  }
+  if (Math.hypot(wx - 118, wy - 32) < 10) {                                     // the moon
+    game.moonGlow = 1; game.twinkle = 1;
+    [7, 9, 11, 14].forEach((n, k) => Sound.bell(noteFreq(n), 0.025, k * 0.09, true));
+    return;
+  }
+  if (wy < m.sky) {                                                             // a star
+    let best = null, bd = 12;
+    for (const st of m.stars) { const d = Math.hypot(st.x - wx, st.y - wy); if (d < bd) { bd = d; best = st; } }
+    if (!best) return;
+    best.spark = 1;
+    const now = game.time, tc = game.starTaps = (game.starTaps || []).filter(x => now - x < 6);
+    tc.push(now);
+    Sound.bell(noteFreq(8 + tc.length), 0.03, 0, true);
+    if (tc.length >= 3 && !game.constel) {
+      game.starTaps = []; game.constel = { t: 0, x: clamp(wx, view.camX + 14, view.camX + view.w - 14), y: Math.max(20, Math.min(m.sky - 22, view.camY + 16)) };
+      [9, 11, 13, 16].forEach((n, k) => Sound.bell(noteFreq(n), 0.03, 0.25 + k * 0.14, true));
+    }
   }
 }
+// The tent, with a lantern you can switch on.
+function drawTent() {
+  const t = game.map.tent;
+  blit(SPR.tent, t.x, t.y);
+  if (!game.lantern) return;
+  const fl = 0.85 + 0.15 * Math.sin(game.time * 9) * Math.sin(game.time * 3.7);
+  for (let r = 7; r < 20; r++) {
+    const w = Math.round((r - 6) * 0.3), x = t.x + 15 - w, y = t.y + 1 + 1 + r;
+    ctx.fillStyle = `rgba(255,${190 + Math.round(30 * fl)},90,${0.75 + 0.2 * fl})`; ctx.fillRect(x, y, w * 2 + 1, 1);
+  }
+  ctx.fillStyle = '#fff3b0'; ctx.fillRect(t.x + 15, t.y + 17, 1, 2);
+  // a soft glow through the canvas
+  ctx.fillStyle = `rgba(255,200,110,${0.12 * fl})`;
+  for (let r = 2; r < 20; r++) { const w = Math.round(r * 0.75) + 1; ctx.fillRect(t.x + 15 - w, t.y + 2 + r, w * 2, 1); }
+}
+// Heart-shaped constellation points (unit coords).
+const HEART_PTS = [[0, -0.35], [0.45, -0.85], [1, -0.55], [0.85, 0.15], [0, 1], [-0.85, 0.15], [-1, -0.55], [-0.45, -0.85]];
 function drawShootingStar() {
   const s = game.shoot; if (!s) return;
   // stay inside the sky: from the top of the screen down to the treeline
@@ -1952,7 +2026,27 @@ function drawShootingStar() {
 // Stars and tonight's moon, drawn after the lighting so they shine.
 function drawCampSky(m) {
   const T = game.time;
-  for (const s of m.stars) { const a = 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
+  if (game.moonGlow > 0) {
+    const g = game.moonGlow, r = 14 + 10 * g, gr = ctx.createRadialGradient(118, 32, 0, 118, 32, r);
+    gr.addColorStop(0, `rgba(255,250,215,${0.45 * g})`); gr.addColorStop(1, 'rgba(255,250,215,0)');
+    ctx.fillStyle = gr; ctx.fillRect(118 - r, 32 - r, r * 2, r * 2);
+  }
+  const tw = game.twinkle || 0;
+  for (const s of m.stars) {
+    const sp = Math.max(s.spark || 0, tw * Math.max(0, Math.sin(T * 9 + s.p * 5)));
+    if (sp > 0.05) { const x = Math.round(s.x), y = Math.round(s.y), L = 1 + Math.round(sp * 2.5); ctx.fillStyle = `rgba(255,248,200,${0.8 * sp})`; ctx.fillRect(x - L, y, L * 2 + 1, 1); ctx.fillRect(x, y - L, 1, L * 2 + 1); }
+  }
+  if (game.constel) {
+    const c = game.constel, a = Math.min(1, c.t / 0.8) * Math.min(1, (7 - c.t) / 1.2), S = 10;
+    const pts = HEART_PTS.map(([x, y]) => [Math.round(c.x + x * S), Math.round(c.y + y * S)]);
+    const shown = Math.min(pts.length, c.t / 0.12);
+    ctx.strokeStyle = `rgba(255,214,228,${0.55 * a})`; ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    for (let i = 0; i < Math.floor(shown); i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; ctx.moveTo(x1 + 0.5, y1 + 0.5); ctx.lineTo(x2 + 0.5, y2 + 0.5); }
+    ctx.stroke();
+    for (const [x, y] of pts) { ctx.fillStyle = `rgba(255,250,235,${a})`; ctx.fillRect(x, y, 1, 1); ctx.fillStyle = `rgba(255,220,235,${0.4 * a})`; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+  }
+  for (const s of m.stars) { const a = Math.min(1, 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)) + tw * 0.5); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
   drawMoon(ctx, 118, 32, 6, 1, moonPhase());
 }
 // Drawn after the night lighting so they glow in the dark.
@@ -1981,16 +2075,19 @@ function drawCampFire() {
   }
 }
 // A roasting stick from a hand toward the fire, with a marshmallow that slowly toasts.
-function drawStick(hx, hy, dir, phase, burn) {
+function drawStick(hx, hy, dir, phase, burn, eat) {
   const c = game.map.campfire;
   // while burnt, he pulls the stick back toward himself
-  const pull = burn && burn.t > 1.6 ? Math.min(1, (burn.t - 1.6) / 0.4) : 0;
+  let pull = burn && burn.t > 1.6 ? Math.min(1, (burn.t - 1.6) / 0.4) : 0;
+  // when she eats hers: pull it in, eat it, put a fresh one back out
+  if (eat) pull = eat.t < 0.4 ? eat.t / 0.4 : eat.t < 1.2 ? 1 : Math.max(0, 1 - (eat.t - 1.2) / 0.4);
   const ex = lerp(c.x - dir * 7, hx + dir * 4, pull), ey = lerp(c.y - 13, hy - 7, pull);
   ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
   const k = (Math.sin(game.time * 0.35 + phase) + 1) / 2;
   const mx = Math.round(ex - 1), my = Math.round(ey - 1);
   if (burn && burn.t > 3.6) return;                       // eaten
+  if (eat && eat.t > 0.45 && eat.t < 1.0) return;
   if (burn && burn.t > 0.2) {
     ctx.fillStyle = '#2a2020'; ctx.fillRect(mx, my, 3, 3);  // charred
     if (burn.t < 1.8) {                                    // on fire
@@ -2010,7 +2107,7 @@ function startCampScene() {
   game.scene = { cx: m.campfire.x, cy: m.campfire.y - 34 };
   game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
   const P = game.player; P.x = m.seats[0][0]; P.y = m.seats[0][1] + 2; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
-  m.objects.push({ x: 0, y: 0, base: P.y + 0.5, draw: () => drawStick(P.x + 3, P.y - 10, 1, 0) });
+  m.objects.push({ x: 0, y: 0, base: P.y + 0.5, draw: () => drawStick(P.x + 3, P.y - 10, 1, game.abbyPhase || 0, null, game.abbyEat) });
   Object.assign(game.cat, { x: m.campfire.x - 4, y: m.campfire.y + 22, dir: 'right', map: 'camp' });
   $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
   game.cam = null;
