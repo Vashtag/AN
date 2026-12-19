@@ -203,6 +203,10 @@ const CONFIG = {
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
 
+  // true: after the letter, show a close-up of the two of you by the fire at night
+  // (nothing else to do). false: the full little house with everything in it.
+  fireplaceScene: true,
+
   // Opens every time she starts the game.
   welcome: {
     title: '',
@@ -947,6 +951,7 @@ function resize() {
   canvas.width = W; canvas.height = H;
   let z = Math.max(2, Math.round(Math.min(W, H) / (16 * 11)));
   z = Math.max(z, Math.ceil(W / (34 * TS)), Math.ceil(H / (26 * TS)));
+  if (game.scene) z = Math.max(z, Math.round(W / 96));
   view.z = z; view.w = W / z; view.h = H / z;
   lightCanvas.width = Math.ceil(view.w) + 2; lightCanvas.height = Math.ceil(view.h) + 2;
   ctx.imageSmoothingEnabled = false;
@@ -1018,6 +1023,12 @@ function nextAct(me) {
 }
 function updateMe(dt) {
   const m = game.maps.house, me = m.me, o = m.meObj, P = game.player;
+  if (game.scene) {
+    Object.assign(me, { x: 119, y: 68, dir: 'up', moving: false, sit: false, path: [], act: 'wander', aim: 0 });
+    Object.assign(o, { x: me.x - 8, y: me.y - 24, base: me.y, ix: me.x, iy: me.y - 5, mx: me.x, my: me.y - 30 });
+    if (Math.random() < dt * 0.25) hearts((P.x + me.x) / 2, me.y - 26, 1);
+    return;
+  }
   const held = ui.active || game.busy || (game.meHold > 0);
   if (game.meHold > 0) game.meHold -= dt;
   const wantSeat = !!(save.romanced && !save.finalRead && isNight());
@@ -1380,6 +1391,7 @@ async function interact() {
 function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
+  if (game.scene) return;
   if (game.transition) return;
   interact();
 }
@@ -1502,7 +1514,7 @@ function inputVec() {
     e.preventDefault();
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
-        if (game.busy || game.transition) return;
+        if (game.busy || game.transition || game.scene) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
     const [wx, wy] = toWorld(e);
@@ -1534,7 +1546,7 @@ function update(dt) {
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.transition) {
+  if (game.started && !ui.active && !game.busy && !game.transition && !game.scene) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1590,7 +1602,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.transition) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.transition && !game.scene) ? findTarget() : null;
   updateHint();
 }
 
@@ -1613,9 +1625,10 @@ function render() {
   ctx.fillStyle = '#1d1410'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   const MW = m.w * TS, MH = m.h * TS;
-  const tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
+  let tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
   const TOP = 46; // leave room above the house for the buttons in the corner
-  const tcy = MH + TOP < view.h ? (MH - TOP - view.h) / 2 : clamp(P.y - 10 - view.h / 2, -TOP, MH - view.h);
+  let tcy = MH + TOP < view.h ? (MH - TOP - view.h) / 2 : clamp(P.y - 10 - view.h / 2, -TOP, MH - view.h);
+  if (game.scene) { tcx = game.scene.cx - view.w / 2; tcy = Math.max(-4, game.scene.cy - view.h / 2); }
   const cam = game.cam;
   if (!cam || cam.map !== m || Math.hypot(cam.x - tcx, cam.y - tcy) > 120) game.cam = { map: m, x: tcx, y: tcy };
   else { const k = 1 - Math.exp(-(game.frameDt || 0.016) * 7); cam.x += (tcx - cam.x) * k; cam.y += (tcy - cam.y) * k; }
@@ -1766,7 +1779,28 @@ function startGame() {
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
-  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
+  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; if (CONFIG.fireplaceScene) startFireScene(); });
+}
+
+// A blanket over both your laps, so you look like you're sitting on the rug together.
+function drawSceneBlanket() {
+  const x = 100, y = 62, w = 28, h = 9;
+  ctx.fillStyle = '#2b1d12'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#d9707f'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#e88f9c'; ctx.fillRect(x, y, w, 2);
+  ctx.fillStyle = '#f6c4cc'; for (let i = x + 2; i < x + w - 1; i += 5) for (let j = y + 4; j < y + h - 1; j += 4) ctx.fillRect(i + ((j - y) % 8 ? 2 : 0), j, 2, 2);
+  ctx.fillStyle = '#b85566'; ctx.fillRect(x, y + h - 1, w, 1);
+}
+
+// The simple version: just the two of you sitting close by the fire at night.
+function startFireScene() {
+  game.scene = { cx: 114, cy: 56 };
+  game.map.objects.push({ x: 98, y: 56, base: 80, draw: drawSceneBlanket, hidden: () => !game.scene });
+  game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
+  const P = game.player; P.x = 109; P.y = 68; P.dir = 'up'; P.moving = false; game.walk = null; game.holding = null;
+  Object.assign(game.cat, { x: 90, y: 66, dir: 'right' });
+  $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
+  resize();
 }
 
 function init() {
