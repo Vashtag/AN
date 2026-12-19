@@ -240,9 +240,8 @@ const CONFIG = {
 
   // Framed photos in the house. Put image files next to index.html, e.g. src: 'photos/1.jpg'
   photos: [
-    { src: '', caption: '[Photo 1 caption]' },
-    { src: '', caption: '[Photo 2 caption]' },
-    { src: '', caption: '[Photo 3 caption]' },
+    { src: 'photos/1.jpg', caption: 'Officially a doctor' },
+    { src: 'photos/2.jpg', caption: 'Smartest girl I know' },
   ],
 
   // Wishes hidden in the golden stars.
@@ -525,11 +524,15 @@ function buildSprites() {
   SPR.meBack = fromRows(HIM.map((r, i) => i < 15 ? r.replace(/[^.HL]/g, 'H') : i < 17 ? r.replace(/[^.]/g, 'S') : r.replace(/[wypvTgK]/g, 'C')), PAL_HIM, '#1b1620');
   SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
-  SPR.photoFrame = (img) => sprite(14, 12, (p, x) => {
-    p(0, 0, 14, 12, '#7a4a26'); p(1, 1, 12, 10, '#9a6a3c');
-    if (img) { x.imageSmoothingEnabled = true; x.drawImage(img, 3, 3, 10, 8); }
-    else { p(2, 2, 10, 8, '#9fd3e8'); p(2, 7, 10, 3, '#7cc55a'); p(8, 3, 2, 2, '#ffe680'); p(3, 6, 3, 1, '#5cb04f'); p(4, 5, 1, 1, '#ff7a9c'); }
-  });
+  // Portrait frame with a tiny version of the photo (cropped from the top, where the faces are).
+  SPR.photoFrame = (img) => {
+    const c = sprite(11, 14, p => { p(0, 0, 11, 14, '#7a4a26'); p(1, 1, 9, 12, '#fff4e4'); if (!img) { p(2, 2, 7, 10, '#9fd3e8'); p(2, 9, 7, 3, '#7cc55a'); } });
+    if (img) {
+      const x = c.getContext('2d'), cw = img.width * 0.7, ch = Math.min(cw * 10 / 7, img.height * 0.85);
+      x.imageSmoothingEnabled = true; x.drawImage(img, img.width * 0.15, img.height * 0.12, cw, ch, 2, 2, 9, 12);
+    }
+    return c;
+  };
 }
 
 /* =====================================================================
@@ -606,8 +609,8 @@ function buildHouse() {
   m.photoSprites = CONFIG.photos.map(() => SPR.photoFrame(null));
   CONFIG.photos.forEach((ph, i) => {
     if (ph.src) { const im = new Image(); im.onload = () => { m.photoSprites[i] = SPR.photoFrame(im); }; im.src = ph.src; }
-    const cx = [51, 68, 85][i] ?? 51 + i * 17;
-    O({ flat: true, getSpr: () => m.photoSprites[i], x: cx - 7, y: 7, base: 20, ix: cx, iy: 34, ir: 9, mx: cx, my: 0, label: 'Look',
+    const cx = [57, 77][i] ?? 57 + i * 20;
+    O({ flat: true, getSpr: () => m.photoSprites[i], x: cx - 6, y: 5, base: 20, ix: cx, iy: 34, ir: 9, mx: cx, my: 0, label: 'Look',
         onInteract: () => showPhoto(i) });
   });
   // fireplace
