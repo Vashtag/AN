@@ -1024,7 +1024,7 @@ function nextAct(me) {
 function updateMe(dt) {
   const m = game.maps.house, me = m.me, o = m.meObj, P = game.player;
   if (game.scene) {
-    Object.assign(me, { x: 119, y: 68, dir: 'up', moving: false, sit: false, path: [], act: 'wander', aim: 0 });
+    Object.assign(me, { x: 120, y: 53, dir: 'left', moving: false, sit: false, path: [], act: 'wander', aim: 0 });
     Object.assign(o, { x: me.x - 8, y: me.y - 24, base: me.y, ix: me.x, iy: me.y - 5, mx: me.x, my: me.y - 30 });
     if (Math.random() < dt * 0.25) hearts((P.x + me.x) / 2, me.y - 26, 1);
     return;
@@ -1784,7 +1784,7 @@ function startGame() {
 
 // A blanket over both your laps, so you look like you're sitting on the rug together.
 function drawSceneBlanket() {
-  const x = 100, y = 62, w = 28, h = 9;
+  const x = 98, y = 47, w = 30, h = 8;
   ctx.fillStyle = '#2b1d12'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = '#d9707f'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#e88f9c'; ctx.fillRect(x, y, w, 2);
@@ -1795,10 +1795,10 @@ function drawSceneBlanket() {
 // The simple version: just the two of you sitting close by the fire at night.
 function startFireScene() {
   game.scene = { cx: 114, cy: 56 };
-  game.map.objects.push({ x: 98, y: 56, base: 80, draw: drawSceneBlanket, hidden: () => !game.scene });
+  game.map.objects.push({ x: 98, y: 47, base: 60, draw: drawSceneBlanket, hidden: () => !game.scene });
   game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
-  const P = game.player; P.x = 109; P.y = 68; P.dir = 'up'; P.moving = false; game.walk = null; game.holding = null;
-  Object.assign(game.cat, { x: 90, y: 66, dir: 'right' });
+  const P = game.player; P.x = 106; P.y = 53; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
+  Object.assign(game.cat, { x: 92, y: 60, dir: 'right' });
   $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
   resize();
 }
