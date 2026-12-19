@@ -203,6 +203,12 @@ const CONFIG = {
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
 
+  // What she sees after closing the letter:
+  //   'campfire'  - the two of you roasting marshmallows at a campfire outside, at night
+  //   'fireplace' - the two of you under a blanket by the fireplace, at night
+  //   false       - the full little house with everything in it
+  scene: 'campfire',
+
   // Opens every time she starts the game.
   welcome: {
     title: '',
@@ -455,6 +461,28 @@ function buildSprites() {
     p(5, 12, 2, 10, '#4a4a55'); p(4, 9, 4, 3, '#3a3a44');
     p(1, 2, 10, 7, '#2a2a30'); p(3, 0, 4, 2, '#2a2a30'); p(1, 7, 10, 1, '#c75b78');
     disc(p, 6, 5, 2, '#55556a'); p(5, 4, 2, 2, '#8fb8e8'); p(5, 4, 1, 1, '#ffffff'); p(1, 1, 2, 1, '#c83a4a'); p(9, 3, 1, 1, '#e8e8f0');
+  });
+  SPR.logSeat = sprite(16, 7, p => {
+    p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
+    p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
+  });
+  SPR.fireRing = sprite(20, 10, p => {
+    p(3, 4, 4, 3, '#7a4a2a'); p(13, 4, 4, 3, '#7a4a2a'); p(6, 2, 8, 3, '#8a5a32'); p(5, 5, 10, 2, '#5e3820');
+    for (const [x, y] of [[0, 5], [3, 7], [7, 8], [11, 8], [15, 7], [18, 5], [16, 3], [2, 3]]) { p(x, y, 3, 2, '#8d8f96'); p(x, y, 2, 1, '#b8bac0'); }
+  });
+  SPR.pine = sprite(22, 40, p => {
+    p(9, 32, 4, 8, '#6a4224');
+    for (let i = 0; i < 3; i++) { const top = 2 + i * 9; for (let r = 0; r < 14; r++) { const w = Math.floor(r * 0.72) + 1; p(11 - w, top + r, w * 2, 1, r % 4 === 3 ? '#245c34' : '#2f7444'); p(11 - w, top + r, 1, 1, '#3f8a52'); } }
+  });
+  SPR.treeRound = sprite(30, 40, p => {
+    p(12, 26, 6, 13, '#7a4b2a'); p(12, 26, 2, 13, '#8f5d36'); p(16, 26, 2, 13, '#5f3a20'); p(10, 37, 10, 2, '#6a4224');
+    disc(p, 15, 15, 13, '#2f7a3a'); disc(p, 10, 13, 8, '#3f9444'); disc(p, 20, 12, 8, '#3f9444'); disc(p, 15, 19, 9, '#3a8a40');
+    disc(p, 11, 10, 5, '#5cb04f'); disc(p, 19, 8, 4, '#5cb04f'); disc(p, 9, 8, 2, '#86cf6a');
+  });
+  SPR.tent = sprite(30, 22, p => {
+    for (let r = 0; r < 20; r++) { const w = Math.round(r * 0.75) + 1; p(15 - w, 1 + r, w * 2, 1, r % 5 === 4 ? '#c75b48' : '#e07a5f'); }
+    for (let r = 6; r < 20; r++) { const w = Math.round((r - 6) * 0.3); p(15 - w, 1 + r, w * 2 + 1, 1, '#3a2418'); }
+    p(14, 0, 2, 2, '#6b4426'); p(0, 20, 30, 1, '#b85544');
   });
   SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
   SPR.cowboy = fromRows([
@@ -908,6 +936,27 @@ const Sound = {
       o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.05);
     }
   },
+  ready() { return this.ac && save.sound !== false && this.ac.state === 'running'; },
+  // a short pop of filtered noise, like wood crackling
+  crackle(vol = 0.05, when = 0) {
+    if (!this.ready()) return;
+    const ac = this.ac, t = ac.currentTime + when;
+    if (!this.noise) { this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 2500; f.Q.value = 1.2;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 + Math.random() * 0.05);
+    src.connect(f); f.connect(g); g.connect(this.out); src.start(t, Math.random() * 0.9, 0.1);
+  },
+  // three quick high chirps
+  cricket(when = 0) {
+    if (!this.ready()) return;
+    const ac = this.ac, base = 4200 + Math.random() * 600;
+    for (let i = 0; i < 3; i++) {
+      const t = ac.currentTime + when + i * 0.07, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = base; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.012, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.06);
+    }
+  },
 };
 const PENTA = [0, 2, 4, 7, 9];
 function noteFreq(i) { const o = Math.floor(i / 5), n = PENTA[((i % 5) + 5) % 5]; return 392 * Math.pow(2, (o * 12 + n) / 12); }
@@ -947,6 +996,7 @@ function resize() {
   canvas.width = W; canvas.height = H;
   let z = Math.max(2, Math.round(Math.min(W, H) / (16 * 11)));
   z = Math.max(z, Math.ceil(W / (34 * TS)), Math.ceil(H / (26 * TS)));
+  if (game.scene) z = Math.max(z, Math.round(W / 96));
   view.z = z; view.w = W / z; view.h = H / z;
   lightCanvas.width = Math.ceil(view.w) + 2; lightCanvas.height = Math.ceil(view.h) + 2;
   ctx.imageSmoothingEnabled = false;
@@ -1018,6 +1068,12 @@ function nextAct(me) {
 }
 function updateMe(dt) {
   const m = game.maps.house, me = m.me, o = m.meObj, P = game.player;
+  if (game.scene) {
+    Object.assign(me, { x: 120, y: 53, dir: 'left', moving: false, sit: false, path: [], act: 'wander', aim: 0 });
+    Object.assign(o, { x: me.x - 8, y: me.y - 24, base: me.y, ix: me.x, iy: me.y - 5, mx: me.x, my: me.y - 30 });
+    if (game.map === m && Math.random() < dt * 0.25) hearts((P.x + me.x) / 2, me.y - 26, 1);
+    return;
+  }
   const held = ui.active || game.busy || (game.meHold > 0);
   if (game.meHold > 0) game.meHold -= dt;
   const wantSeat = !!(save.romanced && !save.finalRead && isNight());
@@ -1380,6 +1436,7 @@ async function interact() {
 function onAction() {
   if (!game.started) return;
   if (ui.active) { ui.active.advance(); return; }
+  if (game.scene) return;
   if (game.transition) return;
   interact();
 }
@@ -1502,6 +1559,7 @@ function inputVec() {
     e.preventDefault();
     if (!game.started) return;
     if (ui.active) { if (!ui.active.choice) ui.active.advance(); return; }
+        if (game.scene) { if (game.map.name === 'camp') { const [wx, wy] = toWorld(e); campTap(wx, wy); } return; }
         if (game.busy || game.transition) return;
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
     canvas.setPointerCapture(e.pointerId);
@@ -1534,7 +1592,7 @@ function update(dt) {
 
   // player
   let mx = 0, my = 0;
-  if (game.started && !ui.active && !game.busy && !game.transition) {
+  if (game.started && !ui.active && !game.busy && !game.transition && !game.scene) {
     [mx, my] = inputVec();
     if (mx || my) game.walk = null;
     else if (game.walk) [mx, my] = followWalk(dt);
@@ -1576,6 +1634,7 @@ function update(dt) {
     if (game.emberT <= 0) { game.emberT = 0.3 + Math.random() * 0.4; game.particles.push({ type: 'ember', x: m.campfire.x + (Math.random() - 0.5) * 8, y: m.campfire.y - 4, vx: (Math.random() - 0.5) * 4, vy: -8 - Math.random() * 5, life: 0.5 + Math.random() * 0.3, max: 0.8 }); }
   }
   if (game.toast) game.toast.t += dt;
+  if (m.name === 'camp') updateCamp(dt, m);
   if (game.flash > 0) game.flash -= dt * 2.2;
   updateMe(dt);
   if (game.recordT > 0) {
@@ -1590,7 +1649,7 @@ function update(dt) {
   game.floats = game.floats.filter(fl => fl.life > 0);
 
   // target
-  game.target = (game.started && !ui.active && !game.busy && !game.transition) ? findTarget() : null;
+  game.target = (game.started && !ui.active && !game.busy && !game.transition && !game.scene) ? findTarget() : null;
   updateHint();
 }
 
@@ -1613,9 +1672,10 @@ function render() {
   ctx.fillStyle = '#1d1410'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   const MW = m.w * TS, MH = m.h * TS;
-  const tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
+  let tcx = MW < view.w ? (MW - view.w) / 2 : clamp(P.x - view.w / 2, 0, MW - view.w);
   const TOP = 46; // leave room above the house for the buttons in the corner
-  const tcy = MH + TOP < view.h ? (MH - TOP - view.h) / 2 : clamp(P.y - 10 - view.h / 2, -TOP, MH - view.h);
+  let tcy = MH + TOP < view.h ? (MH - TOP - view.h) / 2 : clamp(P.y - 10 - view.h / 2, -TOP, MH - view.h);
+  if (game.scene) { tcx = game.scene.cx - view.w / 2; tcy = Math.max(-4, game.scene.cy - view.h / 2); }
   const cam = game.cam;
   if (!cam || cam.map !== m || Math.hypot(cam.x - tcx, cam.y - tcy) > 120) game.cam = { map: m, x: tcx, y: tcy };
   else { const k = 1 - Math.exp(-(game.frameDt || 0.016) * 7); cam.x += (tcx - cam.x) * k; cam.y += (tcy - cam.y) * k; }
@@ -1679,12 +1739,15 @@ function render() {
     const lw = lightCanvas.width, lh = lightCanvas.height;
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, lw, lh);
-    const amt = dark * 0.58;
+    const amt = dark * (m.outdoor ? 0.8 : 0.58);
     lctx.fillStyle = `rgba(14,18,52,${amt})`; lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
-    const lights = [[P.x, P.y - 10, 40, 0.6], [m.deskLamp[0], m.deskLamp[1], 56, 0.9], [m.monitor[0], m.monitor[1], 44, 0.8],
-      [m.campfire.x, m.campfire.y - 4, 88 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95], [88, m.fairy.y + 4, 70, 0.75]];
-    for (const w of m.windows) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
+    const lights = [[P.x, P.y - 10, 40, 0.6]];
+    if (m.deskLamp) lights.push([m.deskLamp[0], m.deskLamp[1], 56, 0.9]);
+    if (m.monitor) lights.push([m.monitor[0], m.monitor[1], 44, 0.8]);
+    if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 4, (m.outdoor ? 78 : 88) + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
+    if (m.fairy) lights.push([88, m.fairy.y + 4, 70, 0.75]);
+    for (const w of m.windows || []) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
       if (sx < -r || sy < -r || sx > lw + r || sy > lh + r) continue;
@@ -1700,7 +1763,10 @@ function render() {
     }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
-    const warm = [[m.deskLamp[0], m.deskLamp[1], 30, '255,190,90'], [m.monitor[0], m.monitor[1], 26, '110,160,255'], [88, m.fairy.y + 4, 60, '255,170,200']];
+    const warm = [];
+    if (m.deskLamp) warm.push([m.deskLamp[0], m.deskLamp[1], 30, '255,190,90']);
+    if (m.monitor) warm.push([m.monitor[0], m.monitor[1], 26, '110,160,255']);
+    if (m.fairy) warm.push([88, m.fairy.y + 4, 60, '255,170,200']);
     for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${col},${0.2 * dark})`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -1709,6 +1775,8 @@ function render() {
     ctx.globalCompositeOperation = 'source-over';
   }
   if (game.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, game.flash)})`; ctx.fillRect(camX, camY, view.w + 2, view.h + 2); }
+  if (m.fireflies) drawFireflies(m);
+  if (game.shoot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawShootingStar(); ctx.restore(); }
   // little labels on things
   ctx.textAlign = 'center'; ctx.font = "8px 'Patrick Hand', cursive";
   for (const o of m.objects) if (o.tag) {
@@ -1766,7 +1834,176 @@ function startGame() {
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
-  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
+  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene(); });
+}
+
+// A blanket over both your laps, so you look like you're sitting on the rug together.
+function drawSceneBlanket() {
+  const x = 98, y = 47, w = 30, h = 8;
+  ctx.fillStyle = '#2b1d12'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#d9707f'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#e88f9c'; ctx.fillRect(x, y, w, 2);
+  ctx.fillStyle = '#f6c4cc'; for (let i = x + 2; i < x + w - 1; i += 5) for (let j = y + 4; j < y + h - 1; j += 4) ctx.fillRect(i + ((j - y) % 8 ? 2 : 0), j, 2, 2);
+  ctx.fillStyle = '#b85566'; ctx.fillRect(x, y + h - 1, w, 1);
+}
+
+// ---- Outside: a little campfire in a clearing ----
+function buildCamp() {
+  const W = 11, H = 12, PW = W * TS, PH = H * TS;
+  const m = { name: 'camp', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H) };
+  const ground = makeCanvas(PW, PH), g = ground.getContext('2d'), R = mulberry32(7);
+  const cols = ['#5fae45', '#58a641', '#66b74b'];
+  for (let y = 0; y < PH; y += 4) for (let x = 0; x < PW; x += 4) { g.fillStyle = cols[Math.floor(R() * 3)]; g.fillRect(x, y, 4, 4); }
+  const fx = 88, fy = 100;
+  // worn dirt circle around the fire
+  for (let y = -30; y <= 30; y++) for (let x = -40; x <= 40; x++) {
+    const d = (x * x) / 1600 + (y * y) / 900;
+    if (d < 1 - R() * 0.12) { g.fillStyle = d < 0.55 ? '#a7845a' : (R() < 0.5 ? '#9c7a50' : '#8f9a4c'); g.fillRect(fx + x, fy + y, 1, 1); }
+  }
+  for (let i = 0; i < 70; i++) { g.fillStyle = R() < 0.5 ? '#7cc55a' : '#4f9a3c'; const x = Math.floor(R() * PW), y = Math.floor(R() * PH); g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), Math.floor(R() * PH), 1, 1); }
+  m.ground = ground;
+  const O = o => { m.objects.push(o); return o; };
+  m.campfire = { x: fx, y: fy };
+  O({ x: fx - 10, y: fy - 9, base: fy, draw: drawCampFire });
+  // trees around the clearing
+  for (const [x, y, k] of [[4, 6, 0], [30, 2, 1], [62, -8, 0], [120, -6, 0], [146, 4, 1], [6, 52, 1], [150, 60, 0], [-6, 110, 0], [156, 122, 1], [10, 150, 1], [140, 156, 0], [70, 160, 0], [100, 166, 1]])
+    O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
+  O({ spr: SPR.tent, x: 104, y: 36, base: 58 });
+  // logs to sit on, one each side of the fire
+  m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
+  for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
+  // him, on the right log, facing the fire
+  O({ x: fx + 14, y: fy - 22, base: fy + 5, draw: () => {
+      const me = { x: fx + 22, y: fy + 5 - (game.meHeart > 0.9 ? 1 : 0) };
+      shadow(me.x, me.y, 10);
+      if (SPR.him) blitChar(SPR.him.left[0], me.x, me.y, SPR.himAnchor[0], SPR.himAnchor[1]);
+      else blitChar(SPR.me, me.x, me.y, 10.5, 30);
+      drawStick(me.x - 3, me.y - 10, -1, 1.3, game.burn);
+    } });
+  // fireflies
+  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: R() * PH, p: R() * 6 }));
+  // a cluster drifting in the grass below the fire
+  for (let i = 0; i < 12; i++) m.fireflies.push({ x: 44 + R() * 90, y: 128 + R() * 44, p: R() * 6 });
+  return m;
+}
+function updateCamp(dt, m) {
+  const c = m.campfire;
+  if (game.flare > 0) game.flare = Math.max(0, game.flare - dt * 1.2);
+  // a thin wisp of smoke curling up
+  game.smokeT = (game.smokeT || 0) - dt;
+  if (game.smokeT <= 0) { game.smokeT = 0.5 + Math.random() * 0.4; game.particles.push({ type: 'smoke', x: c.x + (Math.random() - 0.5) * 3, y: c.y - 18, vx: 1.5 + Math.random() * 2, vy: -6 - Math.random() * 3, life: 3, max: 3 }); }
+  // now and then his marshmallow catches fire; he blows it out and eats it anyway
+  game.burnIn = (game.burnIn ?? 12 + Math.random() * 10) - dt;
+  if (!game.burn && game.burnIn <= 0) game.burn = { t: 0 };
+  if (game.burn) {
+    const b = game.burn, prev = b.t; b.t += dt;
+    const mx = c.x + 7, my = c.y - 14;
+    if (prev < 1.8 && b.t >= 1.8) { for (let i = 0; i < 4; i++) game.particles.push({ type: 'smoke', x: mx + (Math.random() - 0.5) * 3, y: my - 2, vx: (Math.random() - 0.5) * 6, vy: -5, life: 1, max: 1 }); }
+    if (b.t > 4.6) { game.burn = null; game.burnIn = 25 + Math.random() * 25; }
+  }
+  // fire crackles and crickets
+  game.crackT = (game.crackT || 0) - dt;
+  if (game.crackT <= 0) { game.crackT = 0.15 + Math.random() * 0.7; Sound.crackle(0.025 + Math.random() * 0.03); }
+  game.cricketT = (game.cricketT ?? 2) - dt;
+  if (game.cricketT <= 0) { game.cricketT = 1.5 + Math.random() * 3; Sound.cricket(); if (Math.random() < 0.5) Sound.cricket(0.3); }
+  // shooting star
+  game.starIn = (game.starIn ?? 8 + Math.random() * 6) - dt;
+  if (game.starIn <= 0 && !game.shoot) { game.shoot = { t: 0, x: 0.15 + Math.random() * 0.5, y: 0.03 + Math.random() * 0.1 }; game.starIn = 18 + Math.random() * 20; }
+  if (game.shoot && (game.shoot.t += dt) > 1.1) game.shoot = null;
+  if (game.meHeart > 0) game.meHeart -= dt;
+}
+// Taps in the campfire scene: the fire flares up, and he looks over at her.
+function campTap(wx, wy) {
+  const m = game.map, c = m.campfire, me = { x: c.x + 22, y: c.y + 5 };
+  if (Math.hypot(wx - c.x, wy - (c.y - 8)) < 16) {
+    game.flare = 1;
+    for (let i = 0; i < 14; i++) game.particles.push({ type: 'ember', x: c.x + (Math.random() - 0.5) * 10, y: c.y - 6, vx: (Math.random() - 0.5) * 22, vy: -18 - Math.random() * 22, life: 0.6 + Math.random() * 0.6, max: 1.2 });
+    for (let i = 0; i < 6; i++) Sound.crackle(0.06 + Math.random() * 0.04, i * 0.05 + Math.random() * 0.04);
+  } else if (Math.abs(wx - me.x) < 10 && wy > me.y - 24 && wy < me.y + 4) {
+    if (!(game.meHeart > 0)) { game.meHeart = 1.2; hearts(me.x - 3, me.y - 22, 1); Sound.bell(noteFreq(9), 0.04, 0, true); }
+  }
+}
+function drawShootingStar() {
+  const s = game.shoot; if (!s) return;
+  const W = canvas.width, H = canvas.height, k = s.t / 1.1;
+  const x = (s.x + k * 0.45) * W, y = (s.y + k * 0.12) * H, a = Math.sin(k * Math.PI);
+  const gr = ctx.createLinearGradient(x, y, x - W * 0.18, y - H * 0.05);
+  gr.addColorStop(0, `rgba(255,255,240,${a})`); gr.addColorStop(1, 'rgba(255,255,240,0)');
+  ctx.strokeStyle = gr; ctx.lineWidth = Math.max(2, view.z * 0.5);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - W * 0.18, y - H * 0.05); ctx.stroke();
+}
+// Drawn after the night lighting so they glow in the dark.
+function drawFireflies(m) {
+  const T = game.time;
+  for (const f of m.fireflies) {
+    const x = Math.round(f.x + Math.sin(T * 0.4 + f.p) * 10), y = Math.round(f.y + Math.cos(T * 0.3 + f.p * 2) * 7), a = 0.35 + 0.65 * Math.max(0, Math.sin(T * 1.6 + f.p * 3));
+    const gr = ctx.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, 5);
+    gr.addColorStop(0, `rgba(220,255,120,${0.45 * a})`); gr.addColorStop(1, 'rgba(220,255,120,0)');
+    ctx.fillStyle = gr; ctx.fillRect(x - 5, y - 5, 11, 11);
+    ctx.fillStyle = `rgba(245,255,170,${a})`; ctx.fillRect(x, y, 1, 1);
+  }
+}
+function drawCampFire() {
+  const c = game.map.campfire, t = game.time;
+  blit(SPR.fireRing, c.x - 10, c.y - 9);
+  const cols = ['#e8502a', '#ff8a2a', '#ffc94a', '#fff3b0'];
+  for (let i = 0; i < 4; i++) {
+    const fl = 1 + 0.5 * (game.flare || 0), w = (11 - i * 2.6) * (1 + 0.15 * (game.flare || 0)), h = (15 - i * 3 + Math.sin(t * (8 + i * 3) + i) * 1.5) * fl;
+    ctx.fillStyle = cols[i];
+    for (let r = 0; r < h; r++) {
+      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k) * (k < 0.15 ? 0.8 + k : 1)));
+      const sway = Math.sin(t * 6 + i + r * 0.35) * k * 2.2;
+      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - 5 - r), rw, 1);
+    }
+  }
+}
+// A roasting stick from a hand toward the fire, with a marshmallow that slowly toasts.
+function drawStick(hx, hy, dir, phase, burn) {
+  const c = game.map.campfire;
+  // while burnt, he pulls the stick back toward himself
+  const pull = burn && burn.t > 1.6 ? Math.min(1, (burn.t - 1.6) / 0.4) : 0;
+  const ex = lerp(c.x - dir * 7, hx + dir * 4, pull), ey = lerp(c.y - 13, hy - 7, pull);
+  ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+  const k = (Math.sin(game.time * 0.35 + phase) + 1) / 2;
+  const mx = Math.round(ex - 1), my = Math.round(ey - 1);
+  if (burn && burn.t > 3.6) return;                       // eaten
+  if (burn && burn.t > 0.2) {
+    ctx.fillStyle = '#2a2020'; ctx.fillRect(mx, my, 3, 3);  // charred
+    if (burn.t < 1.8) {                                    // on fire
+      const f = Math.sin(game.time * 30) > 0;
+      ctx.fillStyle = '#ff8a2a'; ctx.fillRect(mx, my - 2, 3, 2); ctx.fillStyle = '#ffd34a'; ctx.fillRect(mx + (f ? 1 : 0), my - 3, 1, 2);
+    }
+    return;
+  }
+  const col = k < 0.5 ? '#fff8ec' : k < 0.85 ? '#f2c27a' : '#c98a48';
+  ctx.fillStyle = col; ctx.fillRect(mx, my, 3, 2);
+  ctx.fillStyle = k < 0.85 ? '#d9b48a' : '#8a5a32'; ctx.fillRect(mx, my + 2, 3, 1);
+}
+function startCampScene() {
+  game.maps.camp = game.maps.camp || buildCamp();
+  game.map = game.maps.camp;
+  const m = game.map;
+  game.scene = { cx: m.campfire.x, cy: m.campfire.y - 6 };
+  game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
+  const P = game.player; P.x = m.seats[0][0]; P.y = m.seats[0][1] + 2; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
+  m.objects.push({ x: 0, y: 0, base: P.y + 0.5, draw: () => drawStick(P.x + 3, P.y - 10, 1, 0) });
+  Object.assign(game.cat, { x: m.campfire.x - 4, y: m.campfire.y + 22, dir: 'right', map: 'camp' });
+  $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
+  game.cam = null;
+  resize();
+}
+
+// The simple version: just the two of you sitting close by the fire at night.
+function startFireScene() {
+  game.scene = { cx: 114, cy: 56 };
+  game.map.objects.push({ x: 98, y: 47, base: 60, draw: drawSceneBlanket, hidden: () => !game.scene });
+  game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
+  const P = game.player; P.x = 106; P.y = 53; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
+  Object.assign(game.cat, { x: 92, y: 60, dir: 'right' });
+  $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
+  resize();
 }
 
 function init() {
