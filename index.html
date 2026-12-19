@@ -182,8 +182,7 @@ const CONFIG = {
       { lines: ['I took a bunch of photos of you last time.'],
         ask: 'Want to see them?', options: [['Show me', ['Later. They\'re going on the wall.']], ['No way', ['Too late, they\'re already printed.']]] },
       { lines: ['Hey. Can I tell you something?', 'I\'m really glad you\'re here.'],
-        ask: 'I mean it.', options: [['Me too', ['Good.']], ['I know', ['Ha. Okay.']]],
-        after: ['(Maybe bring him some flowers.)'] },
+        ask: 'I mean it.', options: [['Me too', ['Good.']], ['I know', ['Ha. Okay.']]] },
     ],
     // What he says depends on what he's doing: gaming, science, photos or wandering.
     // open: said before a conversation. busy: when the next one isn't ready. love: once you're together.
@@ -196,9 +195,7 @@ const CONFIG = {
     // After the talks, before the flowers.
     waiting: ['Hey :)'],
     // Giving him the flowers.
-    confess: ['(You give him the flowers.)', 'These are for me?', 'Thank you. I love them.'],
-    confessAsk: 'So...',
-    confessOptions: [['Be mine?', ['Yes. Obviously.']], ['I like you', ['I like you too. A lot.']]],
+    confess: ['(You give him the flowers.)', 'Thank you.'],
     confessAfter: ['Meet me at the window seat tonight.'],
     // Once you're together.
     loveLines: ['I missed you.'],
@@ -1097,18 +1094,16 @@ async function meInteract() {
     game.lastTalk = game.time; game.didOther = false;
     return;
   }
-  return say([pickOne((C.acts[me.act] || C.acts.wander).busy), '(Maybe bring him some flowers.)']);
+  return say(pickOne((C.acts[me.act] || C.acts.wander).busy));
 }
 
 async function confess() {
   const me = game.map.me, C = CONFIG.me;
   game.holding = null;
   await say(C.confess);
-  const i = await choose(C.confessAsk, C.confessOptions.map(o => o[0]));
   save.romanced = true; save.hasBouquet = false; persist(); updateHud();
   hearts(me.x, me.y - 24, 8); hearts(game.player.x, game.player.y - 24, 5);
   [4, 6, 7, 9, 11, 9, 11, 13].forEach((n, k) => Sound.bell(noteFreq(n), 0.08, k * 0.16, true));
-  await say(C.confessOptions[i][1]);
   await say(C.confessAfter);
 }
 
@@ -1117,7 +1112,7 @@ async function vaseInteract() {
     save.hasBouquet = true; persist(); game.holding = SPR.bouquet; updateHud();
     return say('You pick up the flowers.');
   }
-  if (save.hasBouquet) return say('You\'re holding the flowers. Go find him!');
+  if (save.hasBouquet) return say('You\'re holding the flowers.');
   if (save.romanced) return say('An empty vase. The flowers are with him now.');
   return say('A little vase on a side table. It could use some flowers.');
 }
@@ -1218,7 +1213,6 @@ async function windowSeatInteract() {
   const P = game.player, s = game.map.seat;
   if (!isNight()) {
     const lines = ['A cozy window seat with soft cushions.', 'The stars would look lovely from here tonight.'];
-    if (save.romanced && !save.finalRead) lines.push('He said to meet him here tonight.');
     return say(lines);
   }
   P.dir = 'up';
@@ -1744,9 +1738,6 @@ function updateHud() {
   const dayLbl = save.weather === 'rain' ? '\u2602 Rainy day' : save.weather === 'snow' ? '\u2744 Snowy day' : '\u2600 Day';
   const tLabel = game.t < 0.55 ? dayLbl : game.t < 0.65 ? '\u2600 Evening' : game.t < 0.92 ? '\u263E Night' : '\u2600 Dawn';
   let goal = '';
-  if (bouquetReady() && !save.hasBouquet && !save.romanced) goal = '\u273F Bring him some flowers';
-  else if (save.hasBouquet && !save.romanced) goal = '\u273F Give him the bouquet';
-  else if (save.romanced && !save.finalRead) goal = isNight() ? '\u2728 Meet him at the window seat' : '\u2728 Tap \u2600 to skip to night';
   const key = tLabel + goal;
   if (key === hudCache) return; hudCache = key;
   $('hud-time').textContent = tLabel;
