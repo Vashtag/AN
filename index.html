@@ -206,7 +206,7 @@ const CONFIG = {
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
 
-  // Opens the first time she visits.
+  // Opens every time she starts the game.
   welcome: {
     title: '',
     text: "Hi Abby,\n\nGlad you got the letter \u{1F642} This was a fun lil project. I know you already have Stardew Valley but this could be Stardew Abby.\n\nSiyavash",
@@ -1773,11 +1773,9 @@ function startGame() {
   $('title').classList.add('hidden');
   $('hud').classList.remove('hidden');
   updateHud();
-  if (!save.seenIntro) {
-    save.seenIntro = true; persist();
-    game.busy = true;
-    showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
-  }
+  save.seenIntro = true; persist();
+  game.busy = true;
+  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
 }
 
 function init() {
