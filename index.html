@@ -175,56 +175,33 @@ const CONFIG = {
   // between them). After the last one, a bouquet appears in the vase by the window.
   // Giving it to him starts the romance. Narration goes in (brackets).
   me: {
+    // REWRITE THESE IN YOUR OWN WORDS. They're kept short and plain on purpose.
     story: [
-      { lines: ['Hey you :)', 'Welcome to my little corner. I moved my stuff in. Hope that\'s okay.'],
-        ask: 'Do you like it?', options: [['I love it', ['Good, because the PC is not going anywhere.']], ['It\'s very... you', ['I\'m choosing to take that as a compliment.']]] },
-      { lines: ['I finally beat a boss I\'ve been stuck on for three days.', 'Three. Days.'],
-        ask: 'Want to play something together sometime?', options: [['Only if I\'m player one', ['Deal. I\'ll even let you win. Sometimes.']], ['Teach me your ways', ['Lesson one: never trust a treasure chest in a dungeon.']]] },
-      { lines: ['I\'ve been taking a lot of photos lately.', 'The light in this house around sunset is really good.'],
-        ask: 'Can I see them?', options: [['Show me', ['Okay, but most of them are of you.', '...is that weird? That\'s a little weird.']], ['Take one of me', ['You\'re my favorite thing to photograph anyway.', '(He lifts the camera, then lowers it, grinning.)']]] },
-      { lines: ['Fun fact: your brain uses about 20% of your body\'s energy.', 'So technically, thinking about you all day is exhausting.'],
-        ask: 'In a good way?', options: [['Nerd', ['Guilty. Your nerd, though.']], ['Tell me more', ['Okay so there\'s this thing called neuroplasticity...', '(Twenty minutes later.)', '...and that\'s why practice makes perfect. Sorry. I got excited.']]] },
-      { lines: ['Please don\'t touch the flasks, by the way.', 'They\'re mostly food colouring.', '...mostly.'],
-        ask: 'What are you working on?', options: [['Something genius?', ['Honestly? I just think the bubbles look nice.']], ['Mad scientist', ['Mwa ha ha.', '...that laugh needs work.']]] },
-      { lines: ['Can I tell you something?', 'I\'m really glad you\'re here.'],
-        ask: '(He looks away, a little shy.)', options: [['Me too', ['Yeah?', 'Yeah. Me too.']], ['You\'re blushing', ['I am NOT.', '...okay, maybe a little.']]],
-        after: ['(Maybe you could bring him something. Like flowers...)'] },
+      { lines: ['Hey :)', 'I set up my stuff in here. Hope that\'s okay.'],
+        ask: 'Do you like it?', options: [['I love it', ['Good. I like being close to you.']], ['It\'s very you', ['Ha. That\'s fair.']]] },
+      { lines: ['I took a bunch of photos of you last time.'],
+        ask: 'Want to see them?', options: [['Show me', ['Later. They\'re going on the wall.']], ['No way', ['Too late, they\'re already printed.']]] },
+      { lines: ['Hey. Can I tell you something?', 'I\'m really glad you\'re here.'],
+        ask: 'I mean it.', options: [['Me too', ['Good.']], ['I know', ['Ha. Okay.']]],
+        after: ['(Maybe bring him some flowers.)'] },
     ],
-    // He has his own routine: gaming, tinkering at the science bench, taking photos, or
-    // wandering about. What he says depends on what he's doing when Abby taps him.
-    // open: said first when a proper conversation starts. busy: when the next one isn't ready.
-    // love: extra lines once you're together.
+    // What he says depends on what he's doing: gaming, science, photos or wandering.
+    // open: said before a conversation. busy: when the next one isn't ready. love: once you're together.
     acts: {
-      game: {
-        open: '(He pauses his game and spins his chair around.)',
-        busy: ['One sec, boss fight! Okay. Okay. ...I died. Hi :)', 'Want to watch? I\'m about to do something amazing. Or die. One of those.', 'If I pause now I lose everything. Worth it. Hi.', 'This level is impossible. I\'ve been on it all day.', 'Shh, I\'m sneaking past a guard. ...Okay, he saw me.'],
-        love: ['Player two, you\'re here! Grab a controller.', 'I named my character after you. Don\'t look.', 'Pausing the game. You\'re more important. (This is a big deal.)'],
-      },
-      science: {
-        open: '(He sets down a bubbling flask.)',
-        busy: ['Careful, this one\'s bubbling.', 'I\'m looking at neurons. They look like little trees.', 'Hypothesis: you being here makes everything better. Still collecting data.', 'Did you know there are about 86 billion neurons in your brain? Wild.', 'Don\'t mind the smell. It\'s... science.'],
-        love: ['Results are in: I really like you.', 'I\'m studying the effect of you on my heart rate. It\'s significant.', 'Want to look through the microscope? You can hold my hand while you do it.'],
-      },
-      photo: {
-        open: '(He lowers his camera.)',
-        busy: ['Hold still... perfect. Got you.', 'The light in here is so good right now.', 'Don\'t mind me. Just documenting.', 'That one\'s going on the wall.', 'Stop being so photogenic, it\'s distracting.'],
-        love: ['Hold still, you look really pretty right now. *click*', 'I\'m running out of space on the wall for photos of you.', 'Every good photo I take has you in it.'],
-      },
-      wander: {
-        open: '',
-        busy: ['Just stretching my legs.', 'Have you tried the marshmallows by the fire yet?', 'Betty keeps stealing my chair.', 'Hey you :)', 'This house is really cozy, you know.'],
-        love: ['Came to find you :)', 'Walk with me?', 'I missed you. You were only gone for a minute.'],
-      },
+      game:    { open: '(He pauses his game.)', busy: ['One sec, I\'m almost done with this level.'], love: ['Want to play with me?'] },
+      science: { open: '(He puts down a flask.)', busy: ['Don\'t touch the green one.'], love: ['Come look at this.'] },
+      photo:   { open: '(He lowers his camera.)', busy: ['Hold still. Got you.'], love: ['You look really pretty right now.'] },
+      wander:  { open: '', busy: ['Hey you :)'], love: ['Hi :)'] },
     },
-    // After the story, before the bouquet.
-    waiting: ['Hi :)', 'Hey you.', 'You\'re back :)'],
-    // Giving him the bouquet.
-    confess: ['(You hand him the bouquet.)', 'Wait... these are for me?', '(He goes a little red.)', 'I was going to give YOU flowers. You beat me to it.'],
-    confessAsk: 'So... what does this mean?',
-    confessOptions: [['You\'re mine now', ['Then it\'s official.', 'You\'re stuck with me.']], ['I really like you', ['I really, really like you too.']]],
-    confessAfter: ['Meet me at the window seat tonight? I have something for you.'],
+    // After the talks, before the flowers.
+    waiting: ['Hey :)'],
+    // Giving him the flowers.
+    confess: ['(You give him the flowers.)', 'These are for me?', 'Thank you. I love them.'],
+    confessAsk: 'So...',
+    confessOptions: [['Be mine?', ['Yes. Obviously.']], ['I like you', ['I like you too. A lot.']]],
+    confessAfter: ['Meet me at the window seat tonight.'],
     // Once you're together.
-    loveLines: ['Hi, you :)', 'Player two has joined the game.', 'I took a photo of you earlier. You looked so cute.', 'Your brain on love: lots of dopamine. Mine too, apparently.', 'I saved you the good chair.'],
+    loveLines: ['I missed you.'],
     skin: '#e2b08c', skinShade: '#c99272', hair: '#1f1a18', beard: '#2b211d', eyes: '#3a2418', lips: '#c0827a',
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
@@ -635,7 +612,7 @@ function buildHouse() {
   const dx = 16, dy = 150;
   m.deskLamp = [dx + 27, dy + 2];
   O({ spr: SPR.desk, x: dx, y: dy, base: dy + 20, solid: { x: dx, y: dy + 6, w: 30, h: 14 }, ix: dx + 8, iy: dy + 19, ir: 12, mx: dx + 8, my: dy - 6,
-      label: 'Look', onInteract: () => say('Your desk. Pens, a lamp, and... a suspicious pink note.') });
+      label: 'Look', onInteract: () => say('Your desk.') });
   O({ spr: SPR.nudesNote, x: dx + 13, y: dy + 2, base: dy + 21, ix: dx + 18, iy: dy + 7, ir: 9, mx: dx + 18, my: dy - 17, label: 'Read', tag: 'nudes', priority: true,
       onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
   O({ spr: SPR.plant, x: 145, y: 186, base: 204, solid: { x: 146, y: 196, w: 10, h: 8 } });
@@ -650,7 +627,7 @@ function buildHouse() {
   // wall: polaroids (left) and a neuron poster (right)
   O({ flat: true, spr: SPR.polaroids, x: 20, y: ROOM_SPLIT + 7, base: ROOM_SPLIT + 17, ix: 30, iy: HIS_FLOOR + 22, ir: 6, mx: 30, my: ROOM_SPLIT, label: 'Look', onInteract: polaroidsInteract });
   O({ flat: true, spr: SPR.neuronPoster, x: 120, y: ROOM_SPLIT + 6, base: ROOM_SPLIT + 15, ix: 131, iy: HIS_FLOOR + 12, ir: 5, mx: 131, my: ROOM_SPLIT - 1, label: 'Look',
-      onInteract: () => say(['A poster of a neuron. He has labelled it "my favourite cell".', 'Signals jump between neurons in less than a thousandth of a second.']) });
+      onInteract: () => say('A poster of a neuron.') });
   // gaming PC
   const pcx = 16, pcy = HIS_FLOOR - 16;
   m.monitor = [pcx + 13, pcy + 6];
@@ -659,15 +636,15 @@ function buildHouse() {
       ix: 46, iy: HIS_FLOOR + 22, ir: 10, mx: pcx + 13, my: pcy - 8, label: 'Play', onInteract: playGame });
   O({ spr: SPR.gamingChair, x: 22, y: HIS_FLOOR + 2, base: HIS_FLOOR + 22, solid: { x: 23, y: HIS_FLOOR + 16, w: 12, h: 6 },
       ix: 29, iy: HIS_FLOOR + 30, ir: 8, mx: 29, my: HIS_FLOOR - 6, label: 'Look',
-      onInteract: () => say(['His gaming chair. It\'s still warm.', `${CONFIG.petName} has definitely been napping on it.`]) });
+      onInteract: () => say('His gaming chair.') });
   // science bench
   const bx = 116, by = HIS_FLOOR - 10;
   O({ draw: () => drawBench(bx, by), x: bx, y: by, base: by + 22, solid: { x: bx, y: HIS_FLOOR + 2, w: 42, h: 10 } });
   const benchSpot = (x0, w, label, lines) => O({ draw: () => { }, x: bx + x0, y: by, tw: w, th: 14, base: by + 22,
       ix: bx + x0 + w / 2, iy: HIS_FLOOR + 18, ir: 7, mx: bx + x0 + w / 2, my: by - 8, label, onInteract: () => say(lines) });
-  benchSpot(1, 10, 'Look', ['His microscope. The slide says "neurons (very small)".', 'You peek in. Tiny branching cells, glowing green. Pretty.']);
-  benchSpot(12, 17, 'Look', ['Bubbling flasks of very colourful liquid.', 'A sticky note says: "do not drink. (abby, this means you)"']);
-  benchSpot(30, 12, 'Look', ['A model brain.', 'Someone has put a tiny sticker on one part that says "the bit that likes Abby".']);
+  benchSpot(1, 10, 'Look', ['His microscope.']);
+  benchSpot(12, 17, 'Look', ['His flasks. They\'re bubbling.']);
+  benchSpot(30, 12, 'Look', ['A model brain.']);
   // camera on a tripod
   O({ spr: SPR.camera, x: 22, y: HIS_FLOOR + 52, base: HIS_FLOOR + 76, solid: { x: 25, y: HIS_FLOOR + 72, w: 8, h: 4 },
       ix: 40, iy: HIS_FLOOR + 72, ir: 10, mx: 28, my: HIS_FLOOR + 44, label: 'Photo', onInteract: takePhoto });
@@ -1105,7 +1082,7 @@ async function meInteract() {
   const me = game.map.me, C = CONFIG.me;
   if (save.romanced) {
     hearts(me.x, me.y - 24, 4);
-    if (isNight() && !save.finalRead) { await say(['There you are :)', 'Come sit with me.']); return windowSeatInteract(); }
+    if (isNight() && !save.finalRead) { await say(['There you are. Come sit with me.']); return windowSeatInteract(); }
     return say(pickOne(C.loveLines.concat((C.acts[me.act] || C.acts.wander).love)));
   }
   if (save.hasBouquet) return confess();
@@ -1123,7 +1100,7 @@ async function meInteract() {
     game.lastTalk = game.time; game.didOther = false;
     return;
   }
-  return say([pickOne((C.acts[me.act] || C.acts.wander).busy), '(He seems a little shy around you lately. Maybe some flowers would help...)']);
+  return say([pickOne((C.acts[me.act] || C.acts.wander).busy), '(Maybe bring him some flowers.)']);
 }
 
 async function confess() {
@@ -1141,7 +1118,7 @@ async function confess() {
 async function vaseInteract() {
   if (bouquetReady() && !save.hasBouquet && !save.romanced) {
     save.hasBouquet = true; persist(); game.holding = SPR.bouquet; updateHud();
-    return say(['A bouquet of fresh flowers.', 'You pick them up. He might like these...']);
+    return say('You pick up the flowers.');
   }
   if (save.hasBouquet) return say('You\'re holding the flowers. Go find him!');
   if (save.romanced) return say('An empty vase. The flowers are with him now.');
@@ -1152,20 +1129,14 @@ const GAME_TUNE = [7, 9, 11, 9, 7, 4, 7, 9, 11, 14, 11, 9, 7, 9, 4, 7];
 async function playGame() {
   if (game.recordT > 0) return say('The game is still going!');
   const me = game.maps.house.me;
-  if (me.sit) return say(['He\'s mid-game. You watch over his shoulder.', pickOne(['He dies immediately. "That was lag."', 'He wins and does a tiny victory dance in his chair.', '"Okay, okay. You can have a turn after this level."', '"Don\'t look at my score. Look at the graphics."'])]);
-  const k = await choose('Play a round of his game?', ['Play', 'Not now']);
+  if (me.sit) return say('He\'s playing. You watch for a bit.');
+  const k = await choose('Play his game?', ['Play', 'Not now']);
   if (k === 1) return;
   game.recordT = GAME_TUNE.length * 0.2; game.noteT = 0;
   GAME_TUNE.forEach((n, i) => Sound.bell(noteFreq(n), 0.06, i * 0.2));
   if (save.sound === false) floatText(m_monitorX(), HIS_FLOOR - 20, 'Turn on \u266A to listen');
   await sleep(GAME_TUNE.length * 200);
-  const r = pickOne([
-    ['You beat his high score.', 'He\'s going to be so annoyed. (He\'s going to be so proud.)'],
-    ['Game over. The boss wins again.', 'Maybe this is why he was stuck for three days.'],
-    ['New high score!', 'You type ABBY into the leaderboard. Right above his name.'],
-  ]);
-  if (r[0] !== 'Game over. The boss wins again.') hearts(game.player.x, game.player.y - 24, 3);
-  await say(r);
+  await say('You play a round.');
 }
 const m_monitorX = () => game.maps.house.monitor[0];
 
@@ -1209,8 +1180,8 @@ function drawBench(x, y) {
 }
 
 async function polaroidsInteract() {
-  await say(['Polaroids he took.', 'Sunsets, Betty, and a blurry one of you mid-laugh.']);
-  if (save.snap) { await say('Your photo is pinned up there too now.'); await showPhoto({ src: save.snap, caption: 'Pinned to his wall :)' }); }
+  await say('Polaroids he took.');
+  if (save.snap) await showPhoto({ src: save.snap, caption: '' });
 }
 
 // The camera on the tripod takes a real snapshot of the game around Abby.
@@ -1243,8 +1214,7 @@ async function takePhoto() {
   game.flash = 1; Sound.bell(noteFreq(11), 0.07, 0); Sound.bell(noteFreq(9), 0.05, 0.06);
   save.snap = shot.src; persist();
   await sleep(450);
-  await showPhoto({ src: shot.src, caption: shot.withHim ? 'Us :)' : (save.romanced ? 'My favourite person.' : 'You, in his room. Cute.') });
-  if (shot.withHim && !save.romanced) await say('(He pretends not to look at the photo. He is definitely looking at the photo.)');
+  await showPhoto({ src: shot.src, caption: shot.withHim ? 'Us :)' : 'You :)' });
 }
 
 async function windowSeatInteract() {
@@ -1256,11 +1226,11 @@ async function windowSeatInteract() {
   }
   P.dir = 'up';
   if (save.romanced && !save.finalRead) {
-    await say(['You curl up next to him on the window seat.', 'He hands you a folded letter.', 'Read it now. I\'ll wait.']);
+    await say(['You sit next to him on the window seat.', 'He gives you a letter.']);
     await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
     save.finalRead = true; persist(); updateHud();
     hearts(s.x, s.y - 22, 6);
-    await say(['Now look up. The stars have something to show you too.']);
+    await say('Now look up.');
   } else {
     await say(['You curl up on the window seat and look out at the sky...', `${moonName()} tonight.`]);
   }
@@ -1352,10 +1322,7 @@ function drawFireplace() {
   }
 }
 const TOASTS = [
-  ['Perfectly golden!', 'You eat it in one gooey bite.'],
-  ['Perfectly golden!', 'Crispy outside, melty inside. Exactly right.'],
-  ['A little crispy on one side.', 'Still delicious.'],
-  ['Oops, it caught fire!', 'You blow it out. Extra smoky, still tasty.'],
+  ['Perfectly golden.'],
 ];
 async function campfireInteract() {
   const night = game.dark > 0.5;
@@ -1366,7 +1333,7 @@ async function campfireInteract() {
     if (Math.abs(dx) > Math.abs(dy)) P.dir = dx < 0 ? 'left' : 'right'; else P.dir = dy < 0 ? 'up' : 'down';
     game.busy = true; game.toast = { t: 0, r: Math.random() };
     await new Promise(r => setTimeout(r, 2600));
-    const res = TOASTS[game.toast.r < 0.12 ? 3 : game.toast.r < 0.3 ? 2 : game.toast.r < 0.65 ? 1 : 0];
+    const res = TOASTS[0];
     game.toast = null; hearts(P.x, P.y - 24, 3);
     save.toasted = (save.toasted || 0) + 1; persist();
     await say(res); game.busy = false;
