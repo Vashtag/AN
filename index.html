@@ -203,9 +203,11 @@ const CONFIG = {
     suit: '#4b4c52', suitShade: '#3a3b40', shirt: '#f4f2ee', tie: '#7d4537', tieShade: '#6a3529', shoes: '#1f1a18',
   },
 
-  // true: after the letter, show a close-up of the two of you by the fire at night
-  // (nothing else to do). false: the full little house with everything in it.
-  fireplaceScene: true,
+  // What she sees after closing the letter:
+  //   'campfire'  - the two of you roasting marshmallows at a campfire outside, at night
+  //   'fireplace' - the two of you under a blanket by the fireplace, at night
+  //   false       - the full little house with everything in it
+  scene: 'campfire',
 
   // Opens every time she starts the game.
   welcome: {
@@ -459,6 +461,28 @@ function buildSprites() {
     p(5, 12, 2, 10, '#4a4a55'); p(4, 9, 4, 3, '#3a3a44');
     p(1, 2, 10, 7, '#2a2a30'); p(3, 0, 4, 2, '#2a2a30'); p(1, 7, 10, 1, '#c75b78');
     disc(p, 6, 5, 2, '#55556a'); p(5, 4, 2, 2, '#8fb8e8'); p(5, 4, 1, 1, '#ffffff'); p(1, 1, 2, 1, '#c83a4a'); p(9, 3, 1, 1, '#e8e8f0');
+  });
+  SPR.logSeat = sprite(16, 7, p => {
+    p(0, 1, 16, 5, '#8a5a32'); p(0, 1, 16, 1, '#a87444'); p(0, 5, 16, 1, '#6b4426');
+    p(0, 1, 3, 5, '#d9b07a'); p(1, 2, 1, 3, '#b8874f'); p(7, 3, 3, 1, '#6b4426');
+  });
+  SPR.fireRing = sprite(20, 10, p => {
+    p(3, 4, 4, 3, '#7a4a2a'); p(13, 4, 4, 3, '#7a4a2a'); p(6, 2, 8, 3, '#8a5a32'); p(5, 5, 10, 2, '#5e3820');
+    for (const [x, y] of [[0, 5], [3, 7], [7, 8], [11, 8], [15, 7], [18, 5], [16, 3], [2, 3]]) { p(x, y, 3, 2, '#8d8f96'); p(x, y, 2, 1, '#b8bac0'); }
+  });
+  SPR.pine = sprite(22, 40, p => {
+    p(9, 32, 4, 8, '#6a4224');
+    for (let i = 0; i < 3; i++) { const top = 2 + i * 9; for (let r = 0; r < 14; r++) { const w = Math.floor(r * 0.72) + 1; p(11 - w, top + r, w * 2, 1, r % 4 === 3 ? '#245c34' : '#2f7444'); p(11 - w, top + r, 1, 1, '#3f8a52'); } }
+  });
+  SPR.treeRound = sprite(30, 40, p => {
+    p(12, 26, 6, 13, '#7a4b2a'); p(12, 26, 2, 13, '#8f5d36'); p(16, 26, 2, 13, '#5f3a20'); p(10, 37, 10, 2, '#6a4224');
+    disc(p, 15, 15, 13, '#2f7a3a'); disc(p, 10, 13, 8, '#3f9444'); disc(p, 20, 12, 8, '#3f9444'); disc(p, 15, 19, 9, '#3a8a40');
+    disc(p, 11, 10, 5, '#5cb04f'); disc(p, 19, 8, 4, '#5cb04f'); disc(p, 9, 8, 2, '#86cf6a');
+  });
+  SPR.tent = sprite(30, 22, p => {
+    for (let r = 0; r < 20; r++) { const w = Math.round(r * 0.75) + 1; p(15 - w, 1 + r, w * 2, 1, r % 5 === 4 ? '#c75b48' : '#e07a5f'); }
+    for (let r = 6; r < 20; r++) { const w = Math.round((r - 6) * 0.3); p(15 - w, 1 + r, w * 2 + 1, 1, '#3a2418'); }
+    p(14, 0, 2, 2, '#6b4426'); p(0, 20, 30, 1, '#b85544');
   });
   SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
   SPR.cowboy = fromRows([
@@ -1026,7 +1050,7 @@ function updateMe(dt) {
   if (game.scene) {
     Object.assign(me, { x: 120, y: 53, dir: 'left', moving: false, sit: false, path: [], act: 'wander', aim: 0 });
     Object.assign(o, { x: me.x - 8, y: me.y - 24, base: me.y, ix: me.x, iy: me.y - 5, mx: me.x, my: me.y - 30 });
-    if (Math.random() < dt * 0.25) hearts((P.x + me.x) / 2, me.y - 26, 1);
+    if (game.map === m && Math.random() < dt * 0.25) hearts((P.x + me.x) / 2, me.y - 26, 1);
     return;
   }
   const held = ui.active || game.busy || (game.meHold > 0);
@@ -1692,12 +1716,15 @@ function render() {
     const lw = lightCanvas.width, lh = lightCanvas.height;
     lctx.globalCompositeOperation = 'source-over';
     lctx.clearRect(0, 0, lw, lh);
-    const amt = dark * 0.58;
+    const amt = dark * (m.outdoor ? 0.8 : 0.58);
     lctx.fillStyle = `rgba(14,18,52,${amt})`; lctx.fillRect(0, 0, lw, lh);
     lctx.globalCompositeOperation = 'destination-out';
-    const lights = [[P.x, P.y - 10, 40, 0.6], [m.deskLamp[0], m.deskLamp[1], 56, 0.9], [m.monitor[0], m.monitor[1], 44, 0.8],
-      [m.campfire.x, m.campfire.y - 4, 88 + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95], [88, m.fairy.y + 4, 70, 0.75]];
-    for (const w of m.windows) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
+    const lights = [[P.x, P.y - 10, 40, 0.6]];
+    if (m.deskLamp) lights.push([m.deskLamp[0], m.deskLamp[1], 56, 0.9]);
+    if (m.monitor) lights.push([m.monitor[0], m.monitor[1], 44, 0.8]);
+    if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 4, (m.outdoor ? 78 : 88) + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
+    if (m.fairy) lights.push([88, m.fairy.y + 4, 70, 0.75]);
+    for (const w of m.windows || []) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
       if (sx < -r || sy < -r || sx > lw + r || sy > lh + r) continue;
@@ -1713,7 +1740,10 @@ function render() {
     }
     // warm glow
     ctx.globalCompositeOperation = 'lighter';
-    const warm = [[m.deskLamp[0], m.deskLamp[1], 30, '255,190,90'], [m.monitor[0], m.monitor[1], 26, '110,160,255'], [88, m.fairy.y + 4, 60, '255,170,200']];
+    const warm = [];
+    if (m.deskLamp) warm.push([m.deskLamp[0], m.deskLamp[1], 30, '255,190,90']);
+    if (m.monitor) warm.push([m.monitor[0], m.monitor[1], 26, '110,160,255']);
+    if (m.fairy) warm.push([88, m.fairy.y + 4, 60, '255,170,200']);
     for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${col},${0.2 * dark})`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -1779,7 +1809,7 @@ function startGame() {
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
-  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; if (CONFIG.fireplaceScene) startFireScene(); });
+  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene(); });
 }
 
 // A blanket over both your laps, so you look like you're sitting on the rug together.
@@ -1790,6 +1820,91 @@ function drawSceneBlanket() {
   ctx.fillStyle = '#e88f9c'; ctx.fillRect(x, y, w, 2);
   ctx.fillStyle = '#f6c4cc'; for (let i = x + 2; i < x + w - 1; i += 5) for (let j = y + 4; j < y + h - 1; j += 4) ctx.fillRect(i + ((j - y) % 8 ? 2 : 0), j, 2, 2);
   ctx.fillStyle = '#b85566'; ctx.fillRect(x, y + h - 1, w, 1);
+}
+
+// ---- Outside: a little campfire in a clearing ----
+function buildCamp() {
+  const W = 11, H = 12, PW = W * TS, PH = H * TS;
+  const m = { name: 'camp', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H) };
+  const ground = makeCanvas(PW, PH), g = ground.getContext('2d'), R = mulberry32(7);
+  const cols = ['#5fae45', '#58a641', '#66b74b'];
+  for (let y = 0; y < PH; y += 4) for (let x = 0; x < PW; x += 4) { g.fillStyle = cols[Math.floor(R() * 3)]; g.fillRect(x, y, 4, 4); }
+  const fx = 88, fy = 100;
+  // worn dirt circle around the fire
+  for (let y = -30; y <= 30; y++) for (let x = -40; x <= 40; x++) {
+    const d = (x * x) / 1600 + (y * y) / 900;
+    if (d < 1 - R() * 0.12) { g.fillStyle = d < 0.55 ? '#a7845a' : (R() < 0.5 ? '#9c7a50' : '#8f9a4c'); g.fillRect(fx + x, fy + y, 1, 1); }
+  }
+  for (let i = 0; i < 70; i++) { g.fillStyle = R() < 0.5 ? '#7cc55a' : '#4f9a3c'; const x = Math.floor(R() * PW), y = Math.floor(R() * PH); g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), Math.floor(R() * PH), 1, 1); }
+  m.ground = ground;
+  const O = o => { m.objects.push(o); return o; };
+  m.campfire = { x: fx, y: fy };
+  O({ x: fx - 10, y: fy - 9, base: fy, draw: drawCampFire });
+  // trees around the clearing
+  for (const [x, y, k] of [[4, 6, 0], [30, 2, 1], [62, -8, 0], [120, -6, 0], [146, 4, 1], [6, 52, 1], [150, 60, 0], [-6, 110, 0], [156, 122, 1], [10, 150, 1], [140, 156, 0], [70, 160, 0], [100, 166, 1]])
+    O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
+  O({ spr: SPR.tent, x: 104, y: 36, base: 58 });
+  // logs to sit on, one each side of the fire
+  m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
+  for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
+  // him, on the right log, facing the fire
+  O({ x: fx + 14, y: fy - 22, base: fy + 5, draw: () => {
+      const me = { x: fx + 22, y: fy + 5 };
+      shadow(me.x, me.y, 10);
+      if (SPR.him) blitChar(SPR.him.left[0], me.x, me.y, SPR.himAnchor[0], SPR.himAnchor[1]);
+      else blitChar(SPR.me, me.x, me.y, 10.5, 30);
+      drawStick(me.x - 3, me.y - 10, -1, 1.3);
+    } });
+  // fireflies
+  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: R() * PH, p: R() * 6 }));
+  O({ x: 0, y: 0, base: 999, draw: () => {
+      const T = game.time;
+      for (const f of m.fireflies) {
+        const x = f.x + Math.sin(T * 0.4 + f.p) * 10, y = f.y + Math.cos(T * 0.3 + f.p * 2) * 7, a = 0.5 + 0.5 * Math.sin(T * 2 + f.p * 3);
+        ctx.fillStyle = `rgba(230,255,140,${a})`; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+        ctx.fillStyle = `rgba(230,255,140,${a * 0.25})`; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      }
+    } });
+  return m;
+}
+function drawCampFire() {
+  const c = game.map.campfire, t = game.time;
+  blit(SPR.fireRing, c.x - 10, c.y - 9);
+  const cols = ['#e8502a', '#ff8a2a', '#ffc94a', '#fff3b0'];
+  for (let i = 0; i < 4; i++) {
+    const w = 11 - i * 2.6, h = 15 - i * 3 + Math.sin(t * (8 + i * 3) + i) * 1.5;
+    ctx.fillStyle = cols[i];
+    for (let r = 0; r < h; r++) {
+      const k = r / h, rw = Math.max(1, Math.round(w * Math.sqrt(1 - k) * (k < 0.15 ? 0.8 + k : 1)));
+      const sway = Math.sin(t * 6 + i + r * 0.35) * k * 2.2;
+      ctx.fillRect(Math.round(c.x - rw / 2 + sway), Math.round(c.y - 5 - r), rw, 1);
+    }
+  }
+}
+// A roasting stick from a hand toward the fire, with a marshmallow that slowly toasts.
+function drawStick(hx, hy, dir, phase) {
+  const c = game.map.campfire, ex = c.x - dir * 7, ey = c.y - 13;
+  ctx.strokeStyle = '#7a4b2a'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+  const k = (Math.sin(game.time * 0.35 + phase) + 1) / 2;
+  const col = k < 0.5 ? '#fff8ec' : k < 0.85 ? '#f2c27a' : '#c98a48';
+  const mx = Math.round(ex - 1), my = Math.round(ey - 1);
+  ctx.fillStyle = col; ctx.fillRect(mx, my, 3, 2);
+  ctx.fillStyle = k < 0.85 ? '#d9b48a' : '#8a5a32'; ctx.fillRect(mx, my + 2, 3, 1);
+}
+function startCampScene() {
+  game.maps.camp = game.maps.camp || buildCamp();
+  game.map = game.maps.camp;
+  const m = game.map;
+  game.scene = { cx: m.campfire.x, cy: m.campfire.y - 6 };
+  game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
+  const P = game.player; P.x = m.seats[0][0]; P.y = m.seats[0][1] + 2; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
+  m.objects.push({ x: 0, y: 0, base: P.y + 0.5, draw: () => drawStick(P.x + 3, P.y - 10, 1, 0) });
+  Object.assign(game.cat, { x: m.campfire.x - 4, y: m.campfire.y + 22, dir: 'right', map: 'camp' });
+  $('hud').classList.add('hidden'); $('hint').classList.add('hidden');
+  game.cam = null;
+  resize();
 }
 
 // The simple version: just the two of you sitting close by the fire at night.
