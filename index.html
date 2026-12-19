@@ -1835,7 +1835,7 @@ function startGame() {
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
-  if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene();
+  startScene();
   showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
 }
 
@@ -2017,6 +2017,12 @@ function startCampScene() {
   resize();
 }
 
+// Set up the chosen scene (it also sits behind the title screen and the letter).
+function startScene() {
+  if (game.scene) return;
+  if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene();
+}
+
 // The simple version: just the two of you sitting close by the fire at night.
 function startFireScene() {
   game.scene = { cx: 114, cy: 56 };
@@ -2032,11 +2038,13 @@ function init() {
   $('title-name').textContent = `${CONFIG.name}'s Little House`;
   document.title = `${CONFIG.name}'s Little House`;
   $('title-controls').textContent = isTouch ? 'Tap to walk, tap things to use them.' : 'Click to walk, click things to use them.';
+  if (CONFIG.scene) $('title-controls').textContent = isTouch ? 'Tap around and see what happens.' : 'Click around and see what happens.';
   buildSprites();
   game.maps.house = buildHouse();
   game.map = game.maps.house;
   if (save.hasBouquet && !save.romanced) game.holding = SPR.bouquet;
   Object.assign(game.player, { x: 88, y: 120, dir: 'down' });
+  setTimeout(startScene, 0);
   Object.assign(game.cat, { x: 64, y: 124, map: 'house' });
   resize();
   $('start').addEventListener('click', startGame);
