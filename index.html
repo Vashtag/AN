@@ -1775,6 +1775,7 @@ function render() {
     ctx.globalCompositeOperation = 'source-over';
   }
   if (game.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, game.flash)})`; ctx.fillRect(camX, camY, view.w + 2, view.h + 2); }
+  if (m.stars) drawCampSky(m);
   if (m.fireflies) drawFireflies(m);
   if (game.shoot) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawShootingStar(); ctx.restore(); }
   // little labels on things
@@ -1834,7 +1835,8 @@ function startGame() {
   updateHud();
   save.seenIntro = true; persist();
   game.busy = true;
-  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene(); });
+  if (CONFIG.scene === 'fireplace') startFireScene(); else if (CONFIG.scene === 'campfire') startCampScene();
+  showLetter(CONFIG.welcome.title, CONFIG.welcome.text).then(() => { game.busy = false; });
 }
 
 // A blanket over both your laps, so you look like you're sitting on the rug together.
@@ -1849,27 +1851,40 @@ function drawSceneBlanket() {
 
 // ---- Outside: a little campfire in a clearing ----
 function buildCamp() {
-  const W = 11, H = 12, PW = W * TS, PH = H * TS;
-  const m = { name: 'camp', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H) };
+  const W = 11, H = 14, PW = W * TS, PH = H * TS, SKY = 62;
+  const m = { name: 'camp', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H), sky: SKY };
   const ground = makeCanvas(PW, PH), g = ground.getContext('2d'), R = mulberry32(7);
   const cols = ['#5fae45', '#58a641', '#66b74b'];
   for (let y = 0; y < PH; y += 4) for (let x = 0; x < PW; x += 4) { g.fillStyle = cols[Math.floor(R() * 3)]; g.fillRect(x, y, 4, 4); }
-  const fx = 88, fy = 100;
+  const fx = 88, fy = 140;
   // worn dirt circle around the fire
   for (let y = -30; y <= 30; y++) for (let x = -40; x <= 40; x++) {
     const d = (x * x) / 1600 + (y * y) / 900;
     if (d < 1 - R() * 0.12) { g.fillStyle = d < 0.55 ? '#a7845a' : (R() < 0.5 ? '#9c7a50' : '#8f9a4c'); g.fillRect(fx + x, fy + y, 1, 1); }
   }
   for (let i = 0; i < 70; i++) { g.fillStyle = R() < 0.5 ? '#7cc55a' : '#4f9a3c'; const x = Math.floor(R() * PW), y = Math.floor(R() * PH); g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); }
-  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), Math.floor(R() * PH), 1, 1); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), SKY + 20 + Math.floor(R() * (PH - SKY - 20)), 1, 1); }
+  // night sky above the treeline
+  const sg = g.createLinearGradient(0, 0, 0, SKY + 14);
+  sg.addColorStop(0, '#0b0f2e'); sg.addColorStop(0.7, '#25285a'); sg.addColorStop(1, '#3d3a6e');
+  g.fillStyle = sg; g.fillRect(0, 0, PW, SKY + 14);
+  // silhouetted treeline: a far row and a near row of pines
+  const pineSil = (cx, base, h, col) => { for (let r = 0; r < h; r++) { const w = Math.max(1, Math.round((r / h) * h * 0.32 + (r % 5 === 4 ? -1 : 0))); g.fillStyle = col; g.fillRect(cx - w, base - h + r, w * 2 + 1, 1); } g.fillRect(cx - 1, base, 3, 3); };
+  for (let x = -6; x < PW + 8; x += 9 + Math.floor(R() * 6)) pineSil(x, SKY + 4, 14 + Math.floor(R() * 10), '#1a1c3a');
+  g.fillStyle = '#1a1c3a'; g.fillRect(0, SKY + 4, PW, 4);
+  for (let x = -4; x < PW + 8; x += 12 + Math.floor(R() * 8)) pineSil(x, SKY + 14, 20 + Math.floor(R() * 12), '#101524');
+  g.fillStyle = '#101524'; g.fillRect(0, SKY + 14, PW, 3);
+  // soft edge into the grass
+  for (let x = 0; x < PW; x++) { const d = 1 + Math.floor(R() * 3); g.fillStyle = '#2c5a2a'; g.fillRect(x, SKY + 17, 1, d); }
+  m.stars = Array.from({ length: 34 }, () => ({ x: R() * PW, y: R() * (SKY - 6), p: R() * 6, b: R() < 0.2 }));
   m.ground = ground;
   const O = o => { m.objects.push(o); return o; };
   m.campfire = { x: fx, y: fy };
   O({ x: fx - 10, y: fy - 9, base: fy, draw: drawCampFire });
   // trees around the clearing
-  for (const [x, y, k] of [[4, 6, 0], [30, 2, 1], [62, -8, 0], [120, -6, 0], [146, 4, 1], [6, 52, 1], [150, 60, 0], [-6, 110, 0], [156, 122, 1], [10, 150, 1], [140, 156, 0], [70, 160, 0], [100, 166, 1]])
+  for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [10, 190, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
     O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
-  O({ spr: SPR.tent, x: 104, y: 36, base: 58 });
+  O({ spr: SPR.tent, x: 108, y: 82, base: 104 });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -1882,9 +1897,9 @@ function buildCamp() {
       drawStick(me.x - 3, me.y - 10, -1, 1.3, game.burn);
     } });
   // fireflies
-  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: R() * PH, p: R() * 6 }));
+  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: SKY + 24 + R() * (PH - SKY - 24), p: R() * 6 }));
   // a cluster drifting in the grass below the fire
-  for (let i = 0; i < 12; i++) m.fireflies.push({ x: 44 + R() * 90, y: 128 + R() * 44, p: R() * 6 });
+  for (let i = 0; i < 12; i++) m.fireflies.push({ x: 44 + R() * 90, y: 168 + R() * 40, p: R() * 6 });
   return m;
 }
 function updateCamp(dt, m) {
@@ -1926,12 +1941,19 @@ function campTap(wx, wy) {
 }
 function drawShootingStar() {
   const s = game.shoot; if (!s) return;
-  const W = canvas.width, H = canvas.height, k = s.t / 1.1;
-  const x = (s.x + k * 0.45) * W, y = (s.y + k * 0.12) * H, a = Math.sin(k * Math.PI);
-  const gr = ctx.createLinearGradient(x, y, x - W * 0.18, y - H * 0.05);
+  // stay inside the sky: from the top of the screen down to the treeline
+  const W = canvas.width, hy = Math.max(40, ((game.map.sky || 60) - 10 - view.camY) * view.z), k = s.t / 1.1;
+  const x = (s.x + k * 0.45) * W, y = (0.12 + s.y * 3) * hy + k * hy * 0.25, a = Math.sin(k * Math.PI);
+  const gr = ctx.createLinearGradient(x, y, x - W * 0.18, y - hy * 0.2);
   gr.addColorStop(0, `rgba(255,255,240,${a})`); gr.addColorStop(1, 'rgba(255,255,240,0)');
   ctx.strokeStyle = gr; ctx.lineWidth = Math.max(2, view.z * 0.5);
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - W * 0.18, y - H * 0.05); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - W * 0.18, y - hy * 0.2); ctx.stroke();
+}
+// Stars and tonight's moon, drawn after the lighting so they shine.
+function drawCampSky(m) {
+  const T = game.time;
+  for (const s of m.stars) { const a = 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
+  drawMoon(ctx, 118, 32, 6, 1, moonPhase());
 }
 // Drawn after the night lighting so they glow in the dark.
 function drawFireflies(m) {
@@ -1985,7 +2007,7 @@ function startCampScene() {
   game.maps.camp = game.maps.camp || buildCamp();
   game.map = game.maps.camp;
   const m = game.map;
-  game.scene = { cx: m.campfire.x, cy: m.campfire.y - 6 };
+  game.scene = { cx: m.campfire.x, cy: m.campfire.y - 34 };
   game.tOff = 0.75 - realT(); game.t = 0.75; game.dark = darknessAt(game.t);
   const P = game.player; P.x = m.seats[0][0]; P.y = m.seats[0][1] + 2; P.dir = 'right'; P.moving = false; game.walk = null; game.holding = null;
   m.objects.push({ x: 0, y: 0, base: P.y + 0.5, draw: () => drawStick(P.x + 3, P.y - 10, 1, 0) });
