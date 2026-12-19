@@ -190,8 +190,32 @@ const CONFIG = {
         ask: '(He looks away, a little shy.)', options: [['Me too', ['Yeah?', 'Yeah. Me too.']], ['You\'re blushing', ['I am NOT.', '...okay, maybe a little.']]],
         after: ['(Maybe you could bring him something. Like flowers...)'] },
     ],
-    // When the next conversation isn't ready yet.
-    busy: ['Hey! Give me one sec, I\'m mid-game.', 'Hold on, I\'m cleaning my camera lens.', 'Did you know there are about 86 billion neurons in your brain? Wild.', 'Have you tried the marshmallows by the fire yet?', 'Betty keeps stealing my chair.'],
+    // He has his own routine: gaming, tinkering at the science bench, taking photos, or
+    // wandering about. What he says depends on what he's doing when Abby taps him.
+    // open: said first when a proper conversation starts. busy: when the next one isn't ready.
+    // love: extra lines once you're together.
+    acts: {
+      game: {
+        open: '(He pauses his game and spins his chair around.)',
+        busy: ['One sec, boss fight! Okay. Okay. ...I died. Hi :)', 'Want to watch? I\'m about to do something amazing. Or die. One of those.', 'If I pause now I lose everything. Worth it. Hi.', 'This level is impossible. I\'ve been on it all day.', 'Shh, I\'m sneaking past a guard. ...Okay, he saw me.'],
+        love: ['Player two, you\'re here! Grab a controller.', 'I named my character after you. Don\'t look.', 'Pausing the game. You\'re more important. (This is a big deal.)'],
+      },
+      science: {
+        open: '(He sets down a bubbling flask.)',
+        busy: ['Careful, this one\'s bubbling.', 'I\'m looking at neurons. They look like little trees.', 'Hypothesis: you being here makes everything better. Still collecting data.', 'Did you know there are about 86 billion neurons in your brain? Wild.', 'Don\'t mind the smell. It\'s... science.'],
+        love: ['Results are in: I really like you.', 'I\'m studying the effect of you on my heart rate. It\'s significant.', 'Want to look through the microscope? You can hold my hand while you do it.'],
+      },
+      photo: {
+        open: '(He lowers his camera.)',
+        busy: ['Hold still... perfect. Got you.', 'The light in here is so good right now.', 'Don\'t mind me. Just documenting.', 'That one\'s going on the wall.', 'Stop being so photogenic, it\'s distracting.'],
+        love: ['Hold still, you look really pretty right now. *click*', 'I\'m running out of space on the wall for photos of you.', 'Every good photo I take has you in it.'],
+      },
+      wander: {
+        open: '',
+        busy: ['Just stretching my legs.', 'Have you tried the marshmallows by the fire yet?', 'Betty keeps stealing my chair.', 'Hey you :)', 'This house is really cozy, you know.'],
+        love: ['Came to find you :)', 'Walk with me?', 'I missed you. You were only gone for a minute.'],
+      },
+    },
     // After the story, before the bouquet.
     waiting: ['Hi :)', 'Hey you.', 'You\'re back :)'],
     // Giving him the bouquet.
@@ -488,6 +512,7 @@ function buildSprites() {
   F: '#3a2a22', f: '#2a1e18', g: '#3f9444', p: '#ff6f96', y: '#ffd34a', v: '#b48cff', K: '#f7e6bf' };
   const HIM = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwTTwCCCCC...', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'], HIM_WAVE = ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwTTwCCCCC.C.', '..CCCCCCwTTwCCCCCC..', '..CCcCCCCTTCCCCcCC..', '..CCcCCCCTtCCCCcCC..', '..CCcCCCCCCCCCCcCC..', '..SS.CCCCCCCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'];
   const meSpr = (wave, flowers) => fromRows(flowers ? (wave ? ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD.S.', '...DDDdDDDDDDdDDD.S.', '....DDDDDDDDDDDD..C.', '......DDDDDDDD....C.', '...CCCCCwyypCCCCC.C.', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.....', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....'] : ['.....H..H.H..H......', '.....HHHHHHHHHH.....', '....HHHLHHHLHHHH....', '...HHHHHHHHHHHHHH...', '...HHHHHHHHHHHHHH...', '...HHSSSSSSSSSSHH...', '...HSbbbSSSSbbbSH...', '...HSSSSSSSSSSSSH...', '..sDSSPWSSSSPWSSDs..', '...DSSPPSSSSPPSSD...', '...DSSSSSSsSSSSSD...', '...DDSSSSssSSSSDD...', '...DDDDDSSSSDDDDD...', '...DDDDDRRRRDDDDD...', '...DDDdDDDDDDdDDD...', '....DDDDDDDDDDDD....', '......DDDDDDDD......', '...CCCCCwyypCCCCC...', '..CCCCCCpwvwCCCCCC..', '..CCcCCCvTTyCCCcCC..', '..CCcCCCCggCCCCcCC..', '..CCcCCCKggKCCCcCC..', '..SS.CCCCggCCCC.SS..', '.....CCCCcCCCCC.....', '.....CCCC.CCCCC.....', '.....CCCc.cCCCC.....', '.....cCCC..CCCc.....', '.....FFFF..FFFF.....', '.....ffff..ffff.....']) : (wave ? HIM_WAVE : HIM), PAL_HIM, '#1b1620');
+  SPR.meBack = fromRows(HIM.map((r, i) => i < 15 ? r.replace(/[^.HL]/g, 'H') : i < 17 ? r.replace(/[^.]/g, 'S') : r.replace(/[wypvTgK]/g, 'C')), PAL_HIM, '#1b1620');
   SPR.me = meSpr(false); SPR.meWave = meSpr(true); SPR.meB = meSpr(false, true); SPR.meBWave = meSpr(true, true);
   SPR.catBed = sprite(16, 9, p => { p(1, 2, 14, 7, '#b46a8a'); p(0, 3, 16, 5, '#b46a8a'); p(3, 3, 10, 4, '#f4c6d6'); p(4, 4, 8, 2, '#ffd9e6'); });
   SPR.photoFrame = (img) => sprite(14, 12, (p, x) => {
@@ -634,13 +659,9 @@ function buildHouse() {
   O({ spr: SPR.camera, x: 22, y: HIS_FLOOR + 52, base: HIS_FLOOR + 76, solid: { x: 25, y: HIS_FLOOR + 72, w: 8, h: 4 },
       ix: 40, iy: HIS_FLOOR + 72, ir: 10, mx: 28, my: HIS_FLOOR + 44, label: 'Photo', onInteract: takePhoto });
   O({ spr: SPR.plant, x: 145, y: PH - 34, base: PH - 16, solid: { x: 146, y: PH - 24, w: 10, h: 8 } });
-  // him (at night, once you're together, he waits by the window seat)
-  const me = m.me = { x: 104, y: HIS_FLOOR + 50, hx: 104, hy: HIS_FLOOR + 50 };
-  m.meObj = O({ draw: () => {
-        shadow(me.x, me.y, 10);
-        const w = Math.hypot(game.player.x - me.x, game.player.y - me.y) < 48 && Math.floor(game.time * 3) % 2;
-        blitChar(w ? SPR.meWave : SPR.me, me.x, me.y, 10.5, 30);
-      }, x: me.x - 8, y: me.y - 24, tw: 16, th: 24, base: me.y,
+  // him: he has his own little routine (see updateMe)
+  const me = m.me = { x: 104, y: HIS_FLOOR + 50, act: 'wander', t: 6, path: [], dir: 'down', anim: 0, moving: false, sit: false, aim: 0 };
+  m.meObj = O({ draw: drawMe, x: me.x - 8, y: me.y - 24, tw: 16, th: 24, base: me.y,
       ix: me.x, iy: me.y - 5, ir: 14, mx: me.x, my: me.y - 30, label: 'Talk', onInteract: meInteract });
   return m;
 }
@@ -982,14 +1003,84 @@ const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const bouquetReady = () => (save.talks || 0) >= CONFIG.me.story.length;
 
-// Where he stands: in his corner, or by the window seat on the big night.
-function placeMe() {
-  const m = game.maps.house, me = m.me, o = m.meObj;
-  const atSeat = save.romanced && !save.finalRead && isNight();
-  const tx = atSeat ? 128 : me.hx, ty = atSeat ? 58 : me.hy;
-  if (me.x === tx && me.y === ty) return;
-  me.x = tx; me.y = ty;
-  Object.assign(o, { x: tx - 8, y: ty - 24, base: ty, ix: tx, iy: ty - 5, mx: tx, my: ty - 30 });
+// His routine. Each activity has a place to go and a few seconds to spend there.
+const ME_ACTS = {
+  game:    { at: [44, HIS_FLOOR + 30], sit: [29, HIS_FLOOR + 12], face: 'up', dur: [22, 34] },
+  science: { at: [137, HIS_FLOOR + 17], face: 'up', dur: [16, 26] },
+  photo:   { spots: [[88, 120], [120, 82], [60, 172], [100, 300], [140, 292], [50, 110], [70, 280]], face: 'down', dur: [20, 28] },
+  wander:  { spots: [[104, 290], [113, 64], [72, 132], [130, 170], [88, 196], [58, 300]], face: 'down', dur: [10, 18] },
+  seat:    { at: [128, 58], face: 'down', dur: [9999, 9999] },
+};
+function meGoTo(me, x, y) {
+  me.path = findPath(game.maps.house, me.x, me.y, x, y, 3);
+}
+function startAct(me, act) {
+  const A = ME_ACTS[act];
+  if (me.sit) { me.sit = false; const g = ME_ACTS.game.at; me.x = g[0]; me.y = g[1]; }
+  me.act = act; me.t = A.dur[0] + Math.random() * (A.dur[1] - A.dur[0]); me.aim = 0; me.hop = 0;
+  const to = A.at || pickOne(A.spots);
+  meGoTo(me, to[0], to[1]);
+  if (!me.path.length) meArrive(me);
+}
+function meArrive(me) {
+  const A = ME_ACTS[me.act];
+  if (A.sit) { me.sit = true; me.x = A.sit[0]; me.y = A.sit[1]; }
+  me.dir = A.face;
+}
+function nextAct(me) {
+  if (save.romanced && !save.finalRead && isNight()) return startAct(me, 'seat');
+  const opts = ['game', 'game', 'science', 'photo', 'wander'].filter(a => a !== me.act);
+  startAct(me, pickOne(opts));
+}
+function updateMe(dt) {
+  const m = game.maps.house, me = m.me, o = m.meObj, P = game.player;
+  const held = ui.active || game.busy || (game.meHold > 0);
+  if (game.meHold > 0) game.meHold -= dt;
+  const wantSeat = !!(save.romanced && !save.finalRead && isNight());
+  if (wantSeat !== (me.act === 'seat') && !held) nextAct(me);
+  me.moving = false;
+  if (!held) {
+    if (me.path.length) {
+      const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy), sp = 30 * dt;
+      if (d <= sp) { me.x = tx; me.y = ty; me.path.shift(); }
+      else { me.x += dx / d * sp; me.y += dy / d * sp; }
+      me.moving = true; me.anim += dt;
+      me.dir = Math.abs(dy) > Math.abs(dx) && dy < 0 ? 'up' : 'down';
+      if (!me.path.length) meArrive(me);
+    } else {
+      me.t -= dt;
+      if (me.act === 'photo') {
+        // wander between spots, stopping to take pictures
+        me.aim += dt;
+        if (me.aim > 2.6 && !me.flashed) {
+          me.flashed = true; me.flash = 0.25;
+          if (Math.hypot(P.x - me.x, P.y - me.y) < 90) { floatText(me.x, me.y - 30, 'click!'); Sound.bell(noteFreq(11), 0.03, 0); }
+        }
+        if (me.aim > 4.2) { me.aim = 0; me.flashed = false; const s = pickOne(ME_ACTS.photo.spots); meGoTo(me, s[0], s[1]); }
+      }
+      if (me.t <= 0) nextAct(me);
+    }
+  } else if (!me.sit && !me.moving && Math.hypot(P.x - me.x, P.y - me.y) < 40 && me.act !== 'seat') me.dir = 'down';
+  if (me.flash > 0) me.flash -= dt;
+  Object.assign(o, { x: me.x - 8, y: me.y - 24, base: me.y, ix: me.x, iy: me.y - 5, mx: me.x, my: me.y - 30 });
+}
+function drawMe() {
+  const me = game.maps.house.me, P = game.player;
+  if (!me.sit) shadow(me.x, me.y, 10);
+  const near = Math.hypot(P.x - me.x, P.y - me.y) < 48;
+  let spr = me.dir === 'up' ? SPR.meBack : SPR.me;
+  if (me.dir !== 'up' && !me.moving && near && me.act !== 'photo' && Math.floor(game.time * 3) % 2) spr = SPR.meWave;
+  const bob = me.moving && Math.floor(me.anim * 8) % 2 ? -1 : 0;
+  blitChar(spr, me.x, me.y + bob, 10.5, 30);
+  // camera held up to his face while taking photos
+  if (me.act === 'photo' && !me.moving && me.dir === 'down' && me.aim > 0.6) {
+    ctx.fillStyle = '#2a2a30'; ctx.fillRect(Math.round(me.x - 3), Math.round(me.y - 17), 7, 5);
+    ctx.fillStyle = '#8fb8e8'; ctx.fillRect(Math.round(me.x), Math.round(me.y - 16), 2, 2);
+    ctx.fillStyle = '#c75b78'; ctx.fillRect(Math.round(me.x - 3), Math.round(me.y - 13), 7, 1);
+    if (me.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${me.flash * 3})`; ctx.fillRect(Math.round(me.x - 5), Math.round(me.y - 19), 11, 9); }
+  }
+  // gaming: a little headset
+  if (me.sit) { ctx.fillStyle = '#c83a4a'; ctx.fillRect(Math.round(me.x - 5), Math.round(me.y - 20), 1, 3); ctx.fillRect(Math.round(me.x + 5), Math.round(me.y - 20), 1, 3); }
 }
 
 async function meInteract() {
@@ -997,15 +1088,16 @@ async function meInteract() {
   if (save.romanced) {
     hearts(me.x, me.y - 24, 4);
     if (isNight() && !save.finalRead) { await say(['There you are :)', 'Come sit with me.']); return windowSeatInteract(); }
-    return say(pickOne(C.loveLines));
+    return say(pickOne(C.loveLines.concat((C.acts[me.act] || C.acts.wander).love)));
   }
   if (save.hasBouquet) return confess();
   const n = save.talks || 0;
   if (n < C.story.length) {
     const ready = n === 0 || game.time - (game.lastTalk ?? -999) > 25 || game.didOther;
-    if (!ready) return say(pickOne(C.busy));
+    const A = C.acts[me.act] || C.acts.wander;
+    if (!ready) return say(pickOne(A.busy));
     const st = C.story[n];
-    await say(st.lines);
+    await say(A.open ? [A.open, ...st.lines] : st.lines);
     const i = await choose(st.ask, st.options.map(o => o[0]));
     await say(st.options[i][1]);
     if (st.after) await say(st.after);
@@ -1013,7 +1105,7 @@ async function meInteract() {
     game.lastTalk = game.time; game.didOther = false;
     return;
   }
-  return say([pickOne(C.waiting), '(He seems a little shy around you lately. Maybe some flowers would help...)']);
+  return say([pickOne((C.acts[me.act] || C.acts.wander).busy), '(He seems a little shy around you lately. Maybe some flowers would help...)']);
 }
 
 async function confess() {
@@ -1041,6 +1133,8 @@ async function vaseInteract() {
 const GAME_TUNE = [7, 9, 11, 9, 7, 4, 7, 9, 11, 14, 11, 9, 7, 9, 4, 7];
 async function playGame() {
   if (game.recordT > 0) return say('The game is still going!');
+  const me = game.maps.house.me;
+  if (me.sit) return say(['He\'s mid-game. You watch over his shoulder.', pickOne(['He dies immediately. "That was lag."', 'He wins and does a tiny victory dance in his chair.', '"Okay, okay. You can have a turn after this level."', '"Don\'t look at my score. Look at the graphics."'])]);
   const k = await choose('Play a round of his game?', ['Play', 'Not now']);
   if (k === 1) return;
   game.recordT = GAME_TUNE.length * 0.2; game.noteT = 0;
@@ -1058,7 +1152,7 @@ async function playGame() {
 const m_monitorX = () => game.maps.house.monitor[0];
 
 function drawPC(x, y) {
-  const T = game.time, playing = game.recordT > 0;
+  const T = game.time, playing = game.recordT > 0 || game.maps.house.me.sit;
   blit(SPR.pcDesk, x, y);
   // the game on screen: a little hero hopping over blocks
   const sx = x + 5, sy = y + 1;
@@ -1376,6 +1470,7 @@ function tapWorld(wx, wy) {
     let d = Math.hypot(wx - o.ix, wy - o.iy);
     const spr = o.getSpr ? o.getSpr() : o.spr, bw = o.tw || (spr && spr.width), bh = o.th || (spr && spr.height);
     if (bw && wx >= o.x && wx <= o.x + bw && wy >= o.y && wy <= Math.max(o.base, o.y + bh)) d = Math.min(d, 6);
+    if (o === m.meObj && wx >= o.x && wx <= o.x + o.tw && wy >= o.y && wy <= o.base + 2) d = 0;
     if (o.priority && spr && wx >= o.x - 2 && wx <= o.x + spr.width + 1 && wy >= o.y - 2 && wy <= o.y + spr.height + 1) d = 0;
     if (d < (o.ir || 12) + 8) consider({ o, x: o.ix, y: o.iy, run: () => { if (o !== m.meObj) game.didOther = true; return o.onInteract(); } }, d);
   }
@@ -1383,8 +1478,9 @@ function tapWorld(wx, wy) {
   if (c.map === m.name) { const d = Math.hypot(wx - c.x, wy - (c.y - 4)); if (d < 14) consider({ animal: c, x: c.x, y: c.y - 3, run: petCat }, d - 2); }
   if (!best) return walkTo(wx, wy, null);
   const t = best;
+  if (t.o && t.o === m.meObj) game.meHold = 6;
   const doIt = async () => {
-    const tx = t.animal ? t.animal.x : t.x, ty = t.animal ? t.animal.y - 3 : t.y;
+    const tx = t.animal ? t.animal.x : t.o ? t.o.ix : t.x, ty = t.animal ? t.animal.y - 3 : t.o ? t.o.iy : t.y;
     if (Math.hypot(tx - P.x, ty - (P.y - 4)) > 30) return;
     faceToward(tx, ty);
     if (game.busy || ui.active) return;
@@ -1506,7 +1602,7 @@ function update(dt) {
   }
   if (game.toast) game.toast.t += dt;
   if (game.flash > 0) game.flash -= dt * 2.2;
-  placeMe();
+  updateMe(dt);
   if (game.recordT > 0) {
     game.recordT -= dt; game.noteT -= dt;
     if (game.noteT <= 0 && m.record) { game.noteT = 0.68; game.particles.push({ type: 'note', x: m.record.x + (Math.random() - 0.5) * 8, y: m.record.y - 6, vx: (Math.random() - 0.5) * 8, vy: -12, life: 1.4, max: 1.4 }); }
