@@ -208,17 +208,14 @@ const CONFIG = {
 
   // Opens the first time she visits.
   welcome: {
-    title: 'hi abby',
-    text: "welcome to your very own little house!\n\nenjoy :)",
+    title: '',
+    text: "Hi Abby,\n\nGlad you got the letter \u{1F642} This was a fun lil project. I know you already have Stardew Valley but this could be Stardew Abby.\n\nSiyavash",
   },
-
-  // Given at the window seat at night, once you're together.
-  finalLetter: { title: 'For you', text: '[Your final, special message goes here.]' },
 
   // Framed photos in the house. Put image files next to index.html, e.g. src: 'photos/1.jpg'
   photos: [
     { src: 'photos/1.jpg', caption: 'Officially a doctor' },
-    { src: 'photos/2.jpg', caption: 'Smartest girl I know' },
+    { src: 'photos/2.jpg', caption: 'I did it!!' },
   ],
 
   // Wishes hidden in the golden stars.
@@ -718,7 +715,7 @@ function choose(question, options) {
 function showLetter(title, body, art) {
   return new Promise(res => {
     const el = $('letter'), cv = $('letter-art');
-    $('letter-title').textContent = title; $('letter-body').textContent = body;
+    $('letter-title').textContent = title; $('letter-title').classList.toggle('hidden', !title); $('letter-body').textContent = body;
     cv.classList.toggle('hidden', !art);
     if (art) {
       const sc = 8; cv.width = art.width * sc; cv.height = art.height * sc;
@@ -1226,8 +1223,7 @@ async function windowSeatInteract() {
   }
   P.dir = 'up';
   if (save.romanced && !save.finalRead) {
-    await say(['You sit next to him on the window seat.', 'He gives you a letter.']);
-    await showLetter(CONFIG.finalLetter.title, CONFIG.finalLetter.text);
+    await say('You sit next to him on the window seat.');
     save.finalRead = true; persist(); updateHud();
     hearts(s.x, s.y - 22, 6);
     await say('Now look up.');
