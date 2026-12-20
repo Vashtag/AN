@@ -496,6 +496,7 @@ function buildSprites() {
     p(9, 9, 4, 3, '#f4e4c4'); p(10, 10, 2, 1, '#2a2a44');                                       // attic window
     p(1, 28, 28, 2, '#8d8f96'); p(1, 28, 28, 1, '#b8bac0');                                     // stone step line
   });
+  SPR.frog = fromRows(['.e.e.', 'GGGGG', 'GgGgG', 'g...g'], { e: '#e8f07a', G: '#5aa84a', g: '#3f7a34' }, '#1e3a1a');
   SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
   SPR.cowboy = fromRows([
     '.....hhhhh.....',
@@ -1700,6 +1701,7 @@ function render() {
   // flat objects
   const inView = o => o.x < camX + view.w + 40 && o.x + 60 > camX && o.base > camY - 10 && o.base - 90 < camY + view.h;
   for (const o of m.objects) if (o.flat && inView(o)) blit(o.getSpr ? o.getSpr() : o.spr, o.x, o.y);
+  if (m.drawGround) m.drawGround();
 
   if (game.walk && game.walk.mark && game.walk.markT > 0) {
     game.walk.markT -= 1 / 60;
@@ -1741,6 +1743,7 @@ function render() {
     else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     else if (p.type === 'z') { ctx.globalAlpha = clamp(p.life / 0.6, 0, 1) * 0.9; ctx.fillStyle = '#e8ecff'; const x = Math.round(p.x), y = Math.round(p.y), s2 = p.big ? 4 : 3; ctx.fillRect(x, y, s2 + 1, 1); for (let i = 1; i < s2; i++) ctx.fillRect(x + s2 - i, y + i, 1, 1); ctx.fillRect(x, y + s2, s2 + 1, 1); ctx.globalAlpha = 1; }
     else if (p.type === 'ripple') { const k = 1 - p.life / p.max; if (k > 0) { ctx.strokeStyle = `rgba(200,230,255,${0.7 * (1 - k)})`; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(p.x, p.y, 1 + k * 7, 0.5 + k * 3, 0, 0, Math.PI * 2); ctx.stroke(); } }
+    else if (p.type === 'leaf') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x + Math.sin(p.life * 5 + p.w) * 2), Math.round(p.y), Math.sin(p.life * 7) > 0 ? 2 : 1, 1); ctx.globalAlpha = 1; }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1904,13 +1907,25 @@ function buildCamp() {
   O({ x: fx - 10, y: fy - 9, base: fy, draw: drawCampFire });
   // trees around the clearing
   for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [10, 190, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
-    O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
+    { const tr = O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38, shake: 0, draw: () => blit(tr.spr, tr.x + (tr.shake > 0 ? Math.round(Math.sin(game.time * 40) * tr.shake * 1.6) : 0), tr.y) }); (m.trees = m.trees || []).push(tr); }
   // (the tent was here: m.tent = { x: 108, y: 82 }; O({ x: 108, y: 82, base: 104, draw: drawTent });)
   m.farmhouse = { x: 106, y: 76 };
   O({ x: 106, y: 76, base: 107, draw: drawFarmhouse });
   // a little pond on the left
   m.pond = { x: 63, y: 98, rx: 15, ry: 7 };
   drawPond(g, m.pond);
+  // grass tufts that sway (kept off the dirt, the pond and the house)
+  const RT = mulberry32(33); m.tufts = [];
+  for (let i = 0; i < 400 && m.tufts.length < 46; i++) {
+    const x = Math.floor(RT() * PW), y = SKY + 22 + Math.floor(RT() * (PH - SKY - 26));
+    if (((x - fx) / 46) ** 2 + ((y - fy) / 35) ** 2 < 1) continue;
+    if (((x - m.pond.x) / (m.pond.rx + 5)) ** 2 + ((y - m.pond.y) / (m.pond.ry + 5)) ** 2 < 1) continue;
+    if (x > 104 && x < 140 && y < 110) continue;
+    m.tufts.push({ x, y, h: 3 + Math.floor(RT() * 3) });
+  }
+  m.drawGround = drawCampGround;
+  m.clouds = [{ x: 10, y: 12, s: 1.1, k: 0 }, { x: 70, y: 27, s: 1.8, k: 1 }, { x: -60, y: 41, s: 1.4, k: 2 }];
+  O({ x: m.pond.x - 12, y: m.pond.y - 10, base: m.pond.y + m.pond.ry, draw: drawFrog });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -1969,6 +1984,20 @@ function updateCamp(dt, m) {
   if (game.twinkle > 0) game.twinkle = Math.max(0, game.twinkle - dt * 0.5);
   for (const st of m.stars) if (st.spark > 0) st.spark = Math.max(0, st.spark - dt * 1.2);
   if (game.constel && (game.constel.t += dt) > 7) game.constel = null;
+  // chimney smoke
+  const hs = m.farmhouse;
+  if (hs && (game.chimT = (game.chimT || 0) - dt) <= 0) { game.chimT = 0.9 + Math.random() * 0.5; game.particles.push({ type: 'csmoke', x: hs.x + 22, y: hs.y - 1, vx: 1.6 + Math.random(), vy: -4 - Math.random() * 1.5, life: 5, max: 5, w: Math.random() * 6 }); }
+  if (m.pond) updateFrog(dt);
+  for (const c of m.clouds || []) { c.x += c.s * dt; if (c.x > m.w * TS + 10) c.x = -40; }
+  for (const tr of m.trees || []) if (tr.shake > 0) tr.shake = Math.max(0, tr.shake - dt * 1.6);
+  for (const f of m.fireflies) if (f.land && (f.land.t += dt) > 7.2) f.land = null;
+  // crickets
+  game.crickets = (game.crickets || []).filter(k => k.life > 0);
+  for (const k of game.crickets) {
+    if (k.z > 0 || k.vz > 0) { k.z += k.vz * dt; k.vz -= 150 * dt; k.x += k.vx * dt; if (k.z <= 0) { k.z = 0; k.vz = 0; k.vx = 0; k.hops--; k.wait = 0.15 + Math.random() * 0.25; } }
+    else if (k.hops > 0) { if ((k.wait -= dt) <= 0) { k.vz = 38 + Math.random() * 14; k.vx = k.dir * (20 + Math.random() * 18); k.z = 0.01; } }
+    else k.life -= dt;
+  }
 }
 // Taps in the campfire scene: the fire flares up, and he looks over at her.
 function campTap(wx, wy) {
@@ -1992,12 +2021,19 @@ function campTap(wx, wy) {
     if (!game.abbyEat) game.abbyEat = { t: 0 };
     return;
   }
+  let ff = null, fd = 7;
+  for (const f of m.fireflies) { if (f.land) continue; const [x, y] = fireflyPos(f), d = Math.hypot(x - wx, y - wy); if (d < fd) { fd = d; ff = f; } }
+  if (ff && !m.fireflies.some(f => f.land)) {                                     // a firefly comes to sit on her head
+    const [x, y] = fireflyPos(ff); ff.land = { t: 0, sx: x, sy: y }; Sound.bell(noteFreq(12), 0.025, 0, true);
+    return;
+  }
   const h = m.farmhouse;
   if (h && wx > h.x + 1 && wx < h.x + 31 && wy > h.y && wy < h.y + 31) {          // lights in the farmhouse
     game.houseLights = game.houseLights === false; Sound.bell(noteFreq(game.houseLights ? 10 : 6), 0.03, 0, true);
     return;
   }
   const pd = m.pond;
+  if (pd && game.frog) { const fp = frogPos(); if (fp && Math.hypot(wx - fp[0], wy - (fp[1] - 2 - fp[2])) < 6) { frogHop(); Sound.bell(noteFreq(1), 0.03, 0, true); return; } }
   if (pd && ((wx - pd.x) / (pd.rx + 3)) ** 2 + ((wy - pd.y) / (pd.ry + 4)) ** 2 < 1) {   // plip in the pond
     const x = clamp(wx, pd.x - pd.rx + 4, pd.x + pd.rx - 4), y = clamp(wy, pd.y - pd.ry + 3, pd.y + pd.ry - 3);
     for (let i = 0; i < 3; i++) game.particles.push({ type: 'ripple', x, y, life: 1.4 + i * 0.35, max: 1.4 + i * 0.35 });
@@ -2015,6 +2051,19 @@ function campTap(wx, wy) {
     [7, 9, 11, 14].forEach((n, k) => Sound.bell(noteFreq(n), 0.025, k * 0.09, true));
     return;
   }
+  for (const tr of m.trees || []) {                                             // a tree rustles
+    if (wx > tr.x && wx < tr.x + tr.spr.width && wy > tr.y && wy < tr.y + tr.spr.height - 4) {
+      tr.shake = 1; Sound.crackle(0.03); Sound.crackle(0.02, 0.07);
+      const cols = tr.spr === SPR.pine ? ['#2f7a3a', '#3f9444'] : ['#5cb04f', '#86cf6a', '#e0a040'];
+      for (let i = 0; i < 6; i++) game.particles.push({ type: 'leaf', x: tr.x + 4 + Math.random() * (tr.spr.width - 8), y: tr.y + 4 + Math.random() * 18, vx: (Math.random() - 0.3) * 6, vy: 7 + Math.random() * 6, life: 2.2 + Math.random(), max: 3, w: Math.random() * 6, col: cols[i % cols.length] });
+      return;
+    }
+  }
+  if (wy > m.sky + 18) {                                                        // a cricket hops out of the grass
+    game.crickets = game.crickets || [];
+    if (game.crickets.length < 4) { game.crickets.push({ x: wx, y: wy, z: 0, vz: 0, vx: 0, hops: 3, wait: 0.05, life: 0.6, dir: Math.random() < 0.5 ? -1 : 1 }); Sound.cricket(); }
+    return;
+  }
   if (wy < m.sky) {                                                             // a star
     let best = null, bd = 12;
     for (const st of m.stars) { const d = Math.hypot(st.x - wx, st.y - wy); if (d < bd) { bd = d; best = st; } }
@@ -2023,7 +2072,7 @@ function campTap(wx, wy) {
     const now = game.time, tc = game.starTaps = (game.starTaps || []).filter(x => now - x < 6);
     tc.push(now);
     Sound.bell(noteFreq(8 + tc.length), 0.03, 0, true);
-    if (tc.length >= 3 && !game.constel) {
+    if (CONFIG.starHeart && tc.length >= 3 && !game.constel) {   // heart constellation (off)
       game.starTaps = []; game.constel = { t: 0, x: clamp(wx, view.camX + 14, view.camX + view.w - 14), y: Math.max(20, Math.min(m.sky - 22, view.camY + 16)) };
       [9, 11, 13, 16].forEach((n, k) => Sound.bell(noteFreq(n), 0.03, 0.25 + k * 0.14, true));
     }
@@ -2054,10 +2103,83 @@ function drawPond(g, pd) {
   g.fillStyle = '#9fd0f0'; g.fillRect(pd.x - 8, pd.y - 4, 4, 1); g.fillRect(pd.x + 3, pd.y + 3, 3, 1);
   for (const [lx, ly] of [[-9, 2], [6, -3]]) { g.fillStyle = '#4f9a3c'; g.fillRect(pd.x + lx, pd.y + ly, 4, 2); g.fillRect(pd.x + lx + 1, pd.y + ly - 1, 2, 1); g.fillStyle = '#2f5f8c'; g.fillRect(pd.x + lx + 2, pd.y + ly, 1, 1); }
   g.fillStyle = '#f6c4d2'; g.fillRect(pd.x - 8, pd.y + 1, 1, 1);
-  for (const [rx, ry, hh] of [[-pd.rx - 1, 0, 6], [-pd.rx + 1, 3, 8], [-pd.rx + 3, 5, 5], [pd.rx - 2, 4, 7], [pd.rx, 1, 5]]) {
+  if (pd.paintReeds) for (const [rx, ry, hh] of PD_REEDS(pd)) {
     g.fillStyle = '#3e7a32'; g.fillRect(pd.x + rx, pd.y + ry - hh, 1, hh);
     g.fillStyle = '#6b4426'; g.fillRect(pd.x + rx, pd.y + ry - hh - 2, 1, 2);
   }
+}
+const PD_REEDS = pd => [[-pd.rx - 1, 0, 6], [-pd.rx + 1, 3, 8], [-pd.rx + 3, 5, 5], [pd.rx - 2, 4, 7], [pd.rx, 1, 5]];
+// The breeze: how far the tip of a blade at (x) leans right now.
+function breeze(x) { const T = game.time; return Math.sin(T * 1.3 + x * 0.07) * 1.1 + Math.sin(T * 0.37 + 1) * 0.7; }
+function blade(x, y, h, col, lean) {
+  ctx.fillStyle = col;
+  for (let i = 0; i < h; i++) ctx.fillRect(x + Math.round(lean * (i + 1) / h), y - 1 - i, 1, 1);
+}
+// Swaying grass tufts and pond reeds, drawn over the ground every frame.
+function drawCampGround() {
+  const m = game.map;
+  for (const t of m.tufts) { const l = breeze(t.x); blade(t.x, t.y, t.h, '#6cbc50', l); blade(t.x + 1, t.y, t.h + 1, '#9ad870', l); blade(t.x + 2, t.y, t.h - 1, '#78c45a', l * 0.8); }
+  const pd = m.pond;
+  for (const [rx, ry, hh] of PD_REEDS(pd)) {
+    const x = pd.x + rx, y = pd.y + ry, l = breeze(x) * 1.2 + Math.sin(game.time * 2.1 + rx) * 0.4;
+    blade(x, y, hh, '#3e7a32', l);
+    ctx.fillStyle = '#6b4426'; ctx.fillRect(x + Math.round(l), y - hh - 2, 1, 2);
+  }
+  // crickets that hop out of the grass
+  for (const k of game.crickets || []) {
+    ctx.globalAlpha = clamp(k.life / 0.5, 0, 1);
+    if (k.z > 0.5) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(k.x) - 1, Math.round(k.y), 3, 1); }
+    const x = Math.round(k.x), y = Math.round(k.y - k.z);
+    ctx.fillStyle = '#8fc04a'; ctx.fillRect(x - 1, y - 2, 3, 2);
+    ctx.fillStyle = '#4a6a28'; ctx.fillRect(x + (k.dir > 0 ? -2 : 2), y - 1, 1, 1); ctx.fillRect(x + (k.dir > 0 ? 2 : -2), y - 3, 1, 1);
+    ctx.globalAlpha = 1;
+  }
+}
+// The frog: sits on a lily pad, hops in, comes back up on the other pad.
+const FROG_PADS = pd => [[pd.x - 7, pd.y + 2], [pd.x + 8, pd.y - 3]];
+function frogPos() {
+  const f = game.frog, pd = game.map.pond, pads = FROG_PADS(pd), a = pads[f.pad], b = pads[1 - f.pad], wpt = [pd.x + (f.pad ? 3 : -2), pd.y + 1];
+  if (f.state === 'sit') return [a[0], a[1], 0];
+  if (f.state === 'jump') { const k = Math.min(1, f.t / 0.55); return [lerp(a[0], wpt[0], k), lerp(a[1], wpt[1], k), Math.sin(k * Math.PI) * 6]; }
+  if (f.state === 'out') { const k = Math.min(1, f.t / 0.45); return [lerp(wpt[0], b[0], k), lerp(wpt[1], b[1], k), Math.sin(k * Math.PI) * 4]; }
+  return null;
+}
+function drawFrog() {
+  if (!game.frog) return;
+  const p = frogPos(); if (!p) return;
+  blit(SPR.frog, Math.round(p[0] - 3), Math.round(p[1] - 4 - p[2]));
+}
+function frogHop() { const f = game.frog; if (f && f.state === 'sit') { f.state = 'jump'; f.t = 0; } }
+function updateFrog(dt) {
+  const f = game.frog || (game.frog = { pad: 0, state: 'sit', t: 0, wait: 6 + Math.random() * 6 }), pd = game.map.pond;
+  f.t += dt;
+  const ripple = (x, y) => { for (let i = 0; i < 3; i++) game.particles.push({ type: 'ripple', x, y, life: 1.2 + i * 0.3, max: 1.2 + i * 0.3 }); };
+  if (f.state === 'sit' && f.t > f.wait) frogHop();
+  else if (f.state === 'jump' && f.t > 0.55) {
+    const x = pd.x + (f.pad ? 3 : -2), y = pd.y + 1;
+    ripple(x, y); game.particles.push({ type: 'splash', x, y, life: 0.4, max: 0.4 });
+    Sound.bell(noteFreq(2), 0.03, 0, true);
+    f.state = 'under'; f.t = 0; f.wait = 2.5 + Math.random() * 3;
+  } else if (f.state === 'under' && f.t > f.wait) { ripple(pd.x + (f.pad ? 3 : -2), pd.y + 1); f.state = 'out'; f.t = 0; }
+  else if (f.state === 'out' && f.t > 0.45) { f.pad = 1 - f.pad; f.state = 'sit'; f.t = 0; f.wait = 10 + Math.random() * 12; }
+}
+// Thin clouds drifting across the sky (they slide over the moon too).
+const CLOUD_SHAPES = [[[0, 3, 24, 4], [4, 1, 9, 3], [11, 0, 9, 4], [3, 7, 17, 1]], [[0, 2, 18, 4], [3, 0, 8, 3], [9, 1, 6, 2]], [[0, 2, 28, 3], [5, 0, 10, 3], [16, 1, 8, 2]]];
+function drawClouds(m) {
+  for (const c of m.clouds) {
+    const sh = CLOUD_SHAPES[c.k], x = Math.round(c.x), y = c.y;
+    ctx.fillStyle = 'rgba(48,54,100,0.88)'; for (const [dx, dy, w, h] of sh) ctx.fillRect(x + dx, y + dy, w, h);
+    ctx.fillStyle = 'rgba(120,126,176,0.5)'; for (const [dx, dy, w] of sh) ctx.fillRect(x + dx + 1, y + dy, w - 2, 1);
+  }
+}
+// Where a firefly is right now (drifting, or flying to land on Abby's head).
+function fireflyPos(f) {
+  const T = game.time, bx = f.x + Math.sin(T * 0.4 + f.p) * 10, by = f.y + Math.cos(T * 0.3 + f.p * 2) * 7;
+  if (!f.land) return [bx, by];
+  const P = game.player, hx = P.x + 1, hy = P.y - 23, t = f.land.t, ease = k => k * k * (3 - 2 * k);
+  if (t < 1.6) { const k = ease(t / 1.6); return [lerp(f.land.sx, hx, k) + Math.sin(t * 7) * 2 * (1 - k), lerp(f.land.sy, hy, k) + Math.cos(t * 5) * 2 * (1 - k)]; }
+  if (t < 5.6) return [hx, hy + Math.round(Math.sin(t * 3) * 0.5)];
+  const k = ease(Math.min(1, (t - 5.6) / 1.6)); return [lerp(hx, bx, k) + Math.sin(t * 6) * 2 * k * (1 - k) * 4, lerp(hy, by, k)];
 }
 // The tent, with a lantern you can switch on.
 function drawTent() {
@@ -2111,6 +2233,12 @@ function drawCampSky(m) {
   }
   for (const s of m.stars) { const a = Math.min(1, 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)) + tw * 0.5); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
   drawMoon(ctx, 118, 32, 6, 1, moonPhase());
+  if (m.clouds) drawClouds(m);
+  for (const p of game.particles) if (p.type === 'csmoke') {
+    const k = 1 - p.life / p.max, r = 2 + k * 5, x = p.x + Math.sin(p.life * 1.8 + p.w) * (1 + k * 2);
+    ctx.fillStyle = `rgba(150,156,190,${0.4 * Math.sin(Math.min(1, k * 4) * Math.PI / 2) * (1 - k)})`;
+    ctx.fillRect(Math.round(x - r / 2), Math.round(p.y - r / 2), Math.round(r), Math.round(r));
+  }
   if (m.pond) {   // the moon wobbling in the pond
     const pd = m.pond, g = 1 + (game.moonGlow || 0) * 0.8;
     for (let r = 0; r < 4; r++) {
@@ -2123,10 +2251,10 @@ function drawCampSky(m) {
 function drawFireflies(m) {
   const T = game.time;
   for (const f of m.fireflies) {
-    const x = Math.round(f.x + Math.sin(T * 0.4 + f.p) * 10), y = Math.round(f.y + Math.cos(T * 0.3 + f.p * 2) * 7), a = 0.35 + 0.65 * Math.max(0, Math.sin(T * 1.6 + f.p * 3));
-    const gr = ctx.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, 5);
-    gr.addColorStop(0, `rgba(220,255,120,${0.45 * a})`); gr.addColorStop(1, 'rgba(220,255,120,0)');
-    ctx.fillStyle = gr; ctx.fillRect(x - 5, y - 5, 11, 11);
+    const fp = fireflyPos(f), x = Math.round(fp[0]), y = Math.round(fp[1]), a = f.land ? 0.75 + 0.25 * Math.sin(T * 4) : 0.35 + 0.65 * Math.max(0, Math.sin(T * 1.6 + f.p * 3));
+    const R = f.land ? 8 : 5, gr = ctx.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, R);
+    gr.addColorStop(0, `rgba(220,255,120,${(f.land ? 0.7 : 0.45) * a})`); gr.addColorStop(1, 'rgba(220,255,120,0)');
+    ctx.fillStyle = gr; ctx.fillRect(x - R, y - R, R * 2 + 1, R * 2 + 1);
     ctx.fillStyle = `rgba(245,255,170,${a})`; ctx.fillRect(x, y, 1, 1);
   }
 }
