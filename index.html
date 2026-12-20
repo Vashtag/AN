@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Abby's Little House</title>
+<title>Abby's Little Farm</title>
 <meta name="theme-color" content="#2b1d12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,7 +153,7 @@
 
 <div id="title">
   <div class="panel">
-    <h1 id="title-name">Abby's Little House</h1>
+    <h1 id="title-name">Abby's Little Farm</h1>
     <p>A tiny world made just for you.</p>
     <button class="btn" id="start">Start</button>
     <p id="title-controls" style="font-size:16px;opacity:.8"></p>
@@ -484,6 +484,17 @@ function buildSprites() {
     for (let r = 0; r < 20; r++) { const w = Math.round(r * 0.75) + 1; p(15 - w, 1 + r, w * 2, 1, r % 5 === 4 ? '#c75b48' : '#e07a5f'); }
     for (let r = 6; r < 20; r++) { const w = Math.round((r - 6) * 0.3); p(15 - w, 1 + r, w * 2 + 1, 1, '#3a2418'); }
     p(14, 0, 2, 2, '#6b4426'); p(0, 20, 30, 1, '#b85544');
+  });
+  SPR.farmhouse = sprite(30, 30, p => {
+    p(21, 0, 3, 7, '#7a6a62'); p(21, 0, 3, 1, '#968880');                                     // chimney
+    for (let r = 0; r < 12; r++) { const w = Math.min(15, Math.round(r * 1.15) + 3); p(15 - w, 2 + r, w * 2, 1, r % 3 === 2 ? '#8a3a2e' : '#a8483a'); }
+    p(0, 13, 30, 1, '#6e2a22');                                                                // roof edge
+    p(3, 14, 24, 14, '#c98a52'); for (let y = 16; y < 28; y += 3) p(3, y, 24, 1, '#b37744');  // plank walls
+    p(3, 14, 1, 14, '#a86c3e'); p(26, 14, 1, 14, '#a86c3e');
+    p(12, 19, 6, 9, '#6b4426'); p(12, 19, 6, 1, '#55361e'); p(16, 23, 1, 1, '#e8c070');      // door
+    for (const x of [5, 20]) { p(x, 17, 5, 5, '#f4e4c4'); p(x + 1, 18, 3, 3, '#2a2a44'); }     // windows
+    p(9, 9, 4, 3, '#f4e4c4'); p(10, 10, 2, 1, '#2a2a44');                                       // attic window
+    p(1, 28, 28, 2, '#8d8f96'); p(1, 28, 28, 1, '#b8bac0');                                     // stone step line
   });
   SPR.nudesNote = sprite(9, 7, p => { p(0, 0, 9, 7, '#ffd0dc'); p(0, 0, 9, 1, '#f4a8bc'); p(1, 1, 3, 3, '#f4a8bc'); p(5, 2, 3, 1, '#c96a88'); p(5, 4, 2, 1, '#c96a88'); p(4, 3, 1, 1, '#e0445e'); });
   SPR.cowboy = fromRows([
@@ -1729,6 +1740,7 @@ function render() {
     else if (p.type === 'note') { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1) * (p.small ? 0.7 : 1); blit(p.small ? SPR.noteSmall : SPR.note, p.x - 2, p.y - 3); ctx.globalAlpha = 1; }
     else if (p.type === 'ember') { const a = clamp(p.life / p.max, 0, 1); ctx.fillStyle = `rgba(255,${150 + Math.round(a * 90)},60,${a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
     else if (p.type === 'z') { ctx.globalAlpha = clamp(p.life / 0.6, 0, 1) * 0.9; ctx.fillStyle = '#e8ecff'; const x = Math.round(p.x), y = Math.round(p.y), s2 = p.big ? 4 : 3; ctx.fillRect(x, y, s2 + 1, 1); for (let i = 1; i < s2; i++) ctx.fillRect(x + s2 - i, y + i, 1, 1); ctx.fillRect(x, y + s2, s2 + 1, 1); ctx.globalAlpha = 1; }
+    else if (p.type === 'ripple') { const k = 1 - p.life / p.max; if (k > 0) { ctx.strokeStyle = `rgba(200,230,255,${0.7 * (1 - k)})`; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(p.x, p.y, 1 + k * 7, 0.5 + k * 3, 0, 0, Math.PI * 2); ctx.stroke(); } }
     else if (p.type === 'splash') { const k = 1 - p.life / p.max; ctx.fillStyle = `rgba(235,250,255,${1 - k})`; for (const a of [-1, 0, 1]) ctx.fillRect(Math.round(p.x + a * (2 + k * 5)), Math.round(p.y - 2 - k * 6 + Math.abs(a) * 3), 1, 2); }
   }
   // sparkles on undiscovered notes
@@ -1751,6 +1763,7 @@ function render() {
     if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 4, (m.outdoor ? 78 : 88) + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
     if (m.fairy) lights.push([88, m.fairy.y + 4, 70, 0.75]);
     for (const w of m.windows || []) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
+    if (m.farmhouse && game.houseLights !== false) for (const wx of [8, 23]) lights.push([m.farmhouse.x + wx, m.farmhouse.y + 21, 20 + Math.sin(T * 3 + wx) * 1, 0.8]);
     if (m.tent && game.lantern) lights.push([m.tent.x + 15, m.tent.y + 16, 30 + Math.sin(T * 3) * 1.5, 0.85]);
     for (const [x, y, r, a] of lights) {
       const sx = x - camX, sy = y - camY;
@@ -1771,6 +1784,7 @@ function render() {
     if (m.deskLamp) warm.push([m.deskLamp[0], m.deskLamp[1], 30, '255,190,90']);
     if (m.monitor) warm.push([m.monitor[0], m.monitor[1], 26, '110,160,255']);
     if (m.fairy) warm.push([88, m.fairy.y + 4, 60, '255,170,200']);
+    if (m.farmhouse && game.houseLights !== false) warm.push([m.farmhouse.x + 15, m.farmhouse.y + 22, 24, '255,180,80']);
     if (m.tent && game.lantern) warm.push([m.tent.x + 15, m.tent.y + 14, 26, '255,180,80']);
     for (const [x, y, r, col] of warm) {
       const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -1889,8 +1903,12 @@ function buildCamp() {
   // trees around the clearing
   for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [10, 190, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
     O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38 });
-  m.tent = { x: 108, y: 82 };
-  O({ x: 108, y: 82, base: 104, draw: drawTent });
+  // (the tent was here: m.tent = { x: 108, y: 82 }; O({ x: 108, y: 82, base: 104, draw: drawTent });)
+  m.farmhouse = { x: 106, y: 76 };
+  O({ x: 106, y: 76, base: 107, draw: drawFarmhouse });
+  // a little pond on the left
+  m.pond = { x: 63, y: 98, rx: 15, ry: 7 };
+  drawPond(g, m.pond);
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -1972,8 +1990,21 @@ function campTap(wx, wy) {
     if (!game.abbyEat) game.abbyEat = { t: 0 };
     return;
   }
+  const h = m.farmhouse;
+  if (h && wx > h.x + 1 && wx < h.x + 31 && wy > h.y && wy < h.y + 31) {          // lights in the farmhouse
+    game.houseLights = game.houseLights === false; Sound.bell(noteFreq(game.houseLights ? 10 : 6), 0.03, 0, true);
+    return;
+  }
+  const pd = m.pond;
+  if (pd && ((wx - pd.x) / (pd.rx + 3)) ** 2 + ((wy - pd.y) / (pd.ry + 4)) ** 2 < 1) {   // plip in the pond
+    const x = clamp(wx, pd.x - pd.rx + 4, pd.x + pd.rx - 4), y = clamp(wy, pd.y - pd.ry + 3, pd.y + pd.ry - 3);
+    for (let i = 0; i < 3; i++) game.particles.push({ type: 'ripple', x, y, life: 1.4 + i * 0.35, max: 1.4 + i * 0.35 });
+    game.particles.push({ type: 'splash', x, y, life: 0.4, max: 0.4 });
+    Sound.bell(noteFreq(3), 0.035, 0, true); Sound.bell(noteFreq(5), 0.02, 0.08, true);
+    return;
+  }
   const t = m.tent;
-  if (wx > t.x + 1 && wx < t.x + 29 && wy > t.y && wy < t.y + 22) {           // lantern in the tent
+  if (t && wx > t.x + 1 && wx < t.x + 29 && wy > t.y && wy < t.y + 22) {           // lantern in the tent
     game.lantern = !game.lantern; Sound.bell(noteFreq(game.lantern ? 10 : 6), 0.03, 0, true);
     return;
   }
@@ -1994,6 +2025,36 @@ function campTap(wx, wy) {
       game.starTaps = []; game.constel = { t: 0, x: clamp(wx, view.camX + 14, view.camX + view.w - 14), y: Math.max(20, Math.min(m.sky - 22, view.camY + 16)) };
       [9, 11, 13, 16].forEach((n, k) => Sound.bell(noteFreq(n), 0.03, 0.25 + k * 0.14, true));
     }
+  }
+}
+// The little farmhouse; its windows glow until you switch the lights off.
+function drawFarmhouse() {
+  const h = game.map.farmhouse;
+  blit(SPR.farmhouse, h.x, h.y);
+  if (game.houseLights === false) return;
+  const fl = 0.85 + 0.15 * Math.sin(game.time * 7) * Math.sin(game.time * 2.3);
+  ctx.fillStyle = `rgba(255,${200 + Math.round(25 * fl)},110,1)`;
+  for (const x of [6, 21]) ctx.fillRect(h.x + x, h.y + 18, 3, 3);
+  ctx.fillRect(h.x + 10, h.y + 10, 2, 1);
+  ctx.fillStyle = '#f4e4c4'; for (const x of [6, 21]) { ctx.fillRect(h.x + 1 + x, h.y + 18, 1, 3); ctx.fillRect(h.x + x, h.y + 19, 3, 1); }
+}
+// Painted onto the ground: water, a muddy rim, reeds and a couple of lily pads.
+function drawPond(g, pd) {
+  const R = mulberry32(21);
+  for (let y = -pd.ry - 2; y <= pd.ry + 2; y++) for (let x = -pd.rx - 3; x <= pd.rx + 3; x++) {
+    const d = (x * x) / (pd.rx * pd.rx) + (y * y) / (pd.ry * pd.ry);
+    const edge = (x * x) / ((pd.rx + 2.5) ** 2) + (y * y) / ((pd.ry + 2) ** 2);
+    if (d < 1) g.fillStyle = d > 0.72 ? '#3f78a8' : (y < -pd.ry * 0.3 && R() < 0.5 ? '#3a6e9c' : '#2f5f8c');
+    else if (edge < 1) g.fillStyle = R() < 0.5 ? '#7a6a48' : '#6b5c3c';
+    else continue;
+    g.fillRect(pd.x + x, pd.y + y, 1, 1);
+  }
+  g.fillStyle = '#9fd0f0'; g.fillRect(pd.x - 8, pd.y - 4, 4, 1); g.fillRect(pd.x + 3, pd.y + 3, 3, 1);
+  for (const [lx, ly] of [[-9, 2], [6, -3]]) { g.fillStyle = '#4f9a3c'; g.fillRect(pd.x + lx, pd.y + ly, 4, 2); g.fillRect(pd.x + lx + 1, pd.y + ly - 1, 2, 1); g.fillStyle = '#2f5f8c'; g.fillRect(pd.x + lx + 2, pd.y + ly, 1, 1); }
+  g.fillStyle = '#f6c4d2'; g.fillRect(pd.x - 8, pd.y + 1, 1, 1);
+  for (const [rx, ry, hh] of [[-pd.rx - 1, 0, 6], [-pd.rx + 1, 3, 8], [-pd.rx + 3, 5, 5], [pd.rx - 2, 4, 7], [pd.rx, 1, 5]]) {
+    g.fillStyle = '#3e7a32'; g.fillRect(pd.x + rx, pd.y + ry - hh, 1, hh);
+    g.fillStyle = '#6b4426'; g.fillRect(pd.x + rx, pd.y + ry - hh - 2, 1, 2);
   }
 }
 // The tent, with a lantern you can switch on.
@@ -2048,6 +2109,13 @@ function drawCampSky(m) {
   }
   for (const s of m.stars) { const a = Math.min(1, 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)) + tw * 0.5); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
   drawMoon(ctx, 118, 32, 6, 1, moonPhase());
+  if (m.pond) {   // the moon wobbling in the pond
+    const pd = m.pond, g = 1 + (game.moonGlow || 0) * 0.8;
+    for (let r = 0; r < 4; r++) {
+      const w = [3, 4, 4, 2][r], off = Math.round(Math.sin(T * 2.2 + r * 1.3) * 1.2);
+      ctx.fillStyle = `rgba(255,250,215,${(0.6 - r * 0.1) * g})`; ctx.fillRect(pd.x + 5 - Math.floor(w / 2) + off, pd.y - 3 + r * 2, w, 1);
+    }
+  }
 }
 // Drawn after the night lighting so they glow in the dark.
 function drawFireflies(m) {
@@ -2132,8 +2200,8 @@ function startFireScene() {
 }
 
 function init() {
-  $('title-name').textContent = `${CONFIG.name}'s Little House`;
-  document.title = `${CONFIG.name}'s Little House`;
+  $('title-name').textContent = `${CONFIG.name}'s Little Farm`;
+  document.title = `${CONFIG.name}'s Little Farm`;
   $('title-controls').textContent = isTouch ? 'Tap to walk, tap things to use them.' : 'Click to walk, click things to use them.';
   if (CONFIG.scene) $('title-controls').textContent = isTouch ? 'Tap around and see what happens.' : 'Click around and see what happens.';
   buildSprites();
