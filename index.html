@@ -1008,7 +1008,7 @@ function resize() {
   canvas.width = W; canvas.height = H;
   let z = Math.max(2, Math.round(Math.min(W, H) / (16 * 11)));
   z = Math.max(z, Math.ceil(W / (34 * TS)), Math.ceil(H / (26 * TS)));
-  if (game.scene) z = Math.max(z, Math.round(W / 96));
+  if (game.scene) z = Math.max(z, Math.round(W / 120));
   view.z = z; view.w = W / z; view.h = H / z;
   lightCanvas.width = Math.ceil(view.w) + 2; lightCanvas.height = Math.ceil(view.h) + 2;
   ctx.imageSmoothingEnabled = false;
@@ -1870,19 +1870,21 @@ function drawSceneBlanket() {
 
 // ---- Outside: a little campfire in a clearing ----
 function buildCamp() {
-  const W = 11, H = 14, PW = W * TS, PH = H * TS, SKY = 62;
+  // H was 14; two extra rows so tall phones never see past the bottom (PH0 keeps the old layout)
+  const W = 11, H = 16, PW = W * TS, PH = H * TS, PH0 = 14 * TS, SKY = 62;
   const m = { name: 'camp', w: W, h: H, outdoor: true, objects: [], solid: new Uint8Array(W * H), sky: SKY };
   const ground = makeCanvas(PW, PH), g = ground.getContext('2d'), R = mulberry32(7);
   const cols = ['#5fae45', '#58a641', '#66b74b'];
-  for (let y = 0; y < PH; y += 4) for (let x = 0; x < PW; x += 4) { g.fillStyle = cols[Math.floor(R() * 3)]; g.fillRect(x, y, 4, 4); }
+  const R2 = mulberry32(77);
+  for (let y = 0; y < PH; y += 4) for (let x = 0; x < PW; x += 4) { g.fillStyle = cols[Math.floor((y < PH0 ? R : R2)() * 3)]; g.fillRect(x, y, 4, 4); }
   const fx = 88, fy = 140;
   // worn dirt circle around the fire
   for (let y = -30; y <= 30; y++) for (let x = -40; x <= 40; x++) {
     const d = (x * x) / 1600 + (y * y) / 900;
     if (d < 1 - R() * 0.12) { g.fillStyle = d < 0.55 ? '#a7845a' : (R() < 0.5 ? '#9c7a50' : '#8f9a4c'); g.fillRect(fx + x, fy + y, 1, 1); }
   }
-  for (let i = 0; i < 70; i++) { g.fillStyle = R() < 0.5 ? '#7cc55a' : '#4f9a3c'; const x = Math.floor(R() * PW), y = Math.floor(R() * PH); g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); }
-  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), SKY + 20 + Math.floor(R() * (PH - SKY - 20)), 1, 1); }
+  for (let i = 0; i < 70; i++) { g.fillStyle = R() < 0.5 ? '#7cc55a' : '#4f9a3c'; const x = Math.floor(R() * PW), y = Math.floor(R() * PH0); g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 2); }
+  for (let i = 0; i < 10; i++) { g.fillStyle = ['#ffd34a', '#f6c4d2', '#ffffff'][i % 3]; g.fillRect(Math.floor(R() * PW), SKY + 20 + Math.floor(R() * (PH0 - SKY - 20)), 1, 1); }
   // night sky above the treeline
   const sg = g.createLinearGradient(0, 0, 0, SKY + 14);
   sg.addColorStop(0, '#0b0f2e'); sg.addColorStop(0.7, '#25285a'); sg.addColorStop(1, '#3d3a6e');
@@ -1921,7 +1923,7 @@ function buildCamp() {
       drawStick(me.x - 3, me.y - 10, -1, 1.3, game.burn);
     } });
   // fireflies
-  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: SKY + 24 + R() * (PH - SKY - 24), p: R() * 6 }));
+  m.fireflies = Array.from({ length: 9 }, () => ({ x: R() * PW, y: SKY + 24 + R() * (PH0 - SKY - 24), p: R() * 6 }));
   // a cluster drifting in the grass below the fire
   for (let i = 0; i < 12; i++) m.fireflies.push({ x: 44 + R() * 90, y: 168 + R() * 40, p: R() * 6 });
   return m;
