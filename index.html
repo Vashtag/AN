@@ -2023,7 +2023,7 @@ function campTap(wx, wy) {
     const now = game.time, tc = game.starTaps = (game.starTaps || []).filter(x => now - x < 6);
     tc.push(now);
     Sound.bell(noteFreq(8 + tc.length), 0.03, 0, true);
-    if (tc.length >= 3 && !game.constel) {
+    if (CONFIG.starHeart && tc.length >= 3 && !game.constel) {   // heart constellation (off)
       game.starTaps = []; game.constel = { t: 0, x: clamp(wx, view.camX + 14, view.camX + view.w - 14), y: Math.max(20, Math.min(m.sky - 22, view.camY + 16)) };
       [9, 11, 13, 16].forEach((n, k) => Sound.bell(noteFreq(n), 0.03, 0.25 + k * 0.14, true));
     }
