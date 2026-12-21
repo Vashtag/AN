@@ -1926,6 +1926,9 @@ function buildCamp() {
   m.drawGround = drawCampGround;
   m.clouds = [{ x: 10, y: 12, s: 1.1, k: 0 }, { x: 70, y: 27, s: 1.8, k: 1 }, { x: -60, y: 41, s: 1.4, k: 2 }];
   O({ x: m.pond.x - 12, y: m.pond.y - 10, base: m.pond.y + m.pond.ry, draw: drawFrog });
+  // the "nudes" envelope, lying in the grass in front of Abby's log
+  m.envelope = { x: 61, y: 155, w: 22, h: 13 };
+  O({ x: 61, y: 155, base: 168, draw: drawEnvelope });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -2010,7 +2013,11 @@ function campTap(wx, wy) {
     if (!(game.meHeart > 0)) { game.meHeart = 1.2; hearts(me.x - 3, me.y - 22, 1); Sound.bell(noteFreq(9), 0.04, 0, true); }
     return;
   }
-  const P = game.player, cat = game.cat;
+  const P = game.player, cat = game.cat, env = m.envelope;
+  if (env && wx > env.x - 3 && wx < env.x + env.w + 3 && wy > env.y - 3 && wy < env.y + env.h + 3) {   // the envelope
+    if (!ui.active) showLetter('nudes', 'busted! why did you click this?', SPR.cowboy);
+    return;
+  }
   if (Math.abs(wx - cat.x) < 8 && wy > cat.y - 11 && wy < cat.y + 3) {                          // Betty naps (or wakes)
     game.catSleep = !game.catSleep;
     if (game.catSleep) { hearts(cat.x, cat.y - 10, 1); Sound.bell(noteFreq(2), 0.03, 0, true); Sound.bell(noteFreq(4), 0.025, 0.18, true); game.zT = 0.6; cat.moving = false; }
@@ -2180,6 +2187,19 @@ function fireflyPos(f) {
   if (t < 1.6) { const k = ease(t / 1.6); return [lerp(f.land.sx, hx, k) + Math.sin(t * 7) * 2 * (1 - k), lerp(f.land.sy, hy, k) + Math.cos(t * 5) * 2 * (1 - k)]; }
   if (t < 5.6) return [hx, hy + Math.round(Math.sin(t * 3) * 0.5)];
   const k = ease(Math.min(1, (t - 5.6) / 1.6)); return [lerp(hx, bx, k) + Math.sin(t * 6) * 2 * k * (1 - k) * 4, lerp(hy, by, k)];
+}
+// A little envelope with "nudes" written on it.
+function drawEnvelope() {
+  const e = game.map.envelope, x = e.x, y = e.y, w = e.w, h = e.h;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + 1, y + h, w, 1);
+  ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#fff3e4'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#ecd8c4';                                          // the flap
+  for (let i = 0; i < 5; i++) ctx.fillRect(x + i * 2, y + i, w - i * 4, 1);
+  ctx.fillStyle = '#c9a88e'; for (let i = 0; i < 5; i++) { ctx.fillRect(x + i * 2, y + i, 2, 1); ctx.fillRect(x + w - 2 - i * 2, y + i, 2, 1); }
+  ctx.fillStyle = '#e0445e'; ctx.fillRect(x + 10, y + 4, 2, 2); ctx.fillRect(x + 9, y + 4, 1, 1); ctx.fillRect(x + 12, y + 4, 1, 1);   // heart seal
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = "600 6px 'Pixelify Sans', monospace";
+  ctx.fillStyle = '#c0304e'; ctx.fillText('nudes', x + w / 2, y + h - 1.5);
 }
 // The tent, with a lantern you can switch on.
 function drawTent() {
