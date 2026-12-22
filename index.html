@@ -1927,8 +1927,8 @@ function buildCamp() {
   m.clouds = [{ x: 10, y: 12, s: 1.1, k: 0 }, { x: 70, y: 27, s: 1.8, k: 1 }, { x: -60, y: 41, s: 1.4, k: 2 }];
   O({ x: m.pond.x - 12, y: m.pond.y - 10, base: m.pond.y + m.pond.ry, draw: drawFrog });
   // the "nudes" envelope, lying in the grass in front of Abby's log
-  m.envelope = { x: 64, y: 156, w: 15, h: 9 };
-  O({ x: 64, y: 156, base: 165, draw: drawEnvelope });
+  m.envelope = { x: 66, y: 157, w: 11, h: 7 };
+  O({ x: 66, y: 157, base: 164, draw: drawEnvelope });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -2195,11 +2195,11 @@ function drawEnvelope() {
   ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = '#fff3e4'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#ecd8c4';                                          // the flap
-  for (let i = 0; i < 3; i++) ctx.fillRect(x + i * 2, y + i, w - i * 4, 1);
-  ctx.fillStyle = '#c9a88e'; for (let i = 0; i < 3; i++) { ctx.fillRect(x + i * 2, y + i, 2, 1); ctx.fillRect(x + w - 2 - i * 2, y + i, 2, 1); }
-  ctx.fillStyle = '#e0445e'; ctx.fillRect(x + 7, y + 2, 1, 2); ctx.fillRect(x + 6, y + 2, 3, 1);   // heart seal
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = "600 4.5px 'Pixelify Sans', monospace";
-  ctx.fillStyle = '#c0304e'; ctx.fillText('nudes', x + w / 2 + 0.5, y + h - 1);
+  for (let i = 0; i < 2; i++) ctx.fillRect(x + i * 2, y + i, w - i * 4, 1);
+  ctx.fillStyle = '#c9a88e'; for (let i = 0; i < 2; i++) { ctx.fillRect(x + i * 2, y + i, 2, 1); ctx.fillRect(x + w - 2 - i * 2, y + i, 2, 1); }
+  ctx.fillStyle = '#e0445e'; ctx.fillRect(x + 5, y + 1, 1, 1);   // seal
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = "600 3.6px 'Pixelify Sans', monospace";
+  ctx.fillStyle = '#c0304e'; ctx.fillText('nudes', x + w / 2 + 0.3, y + h - 0.8);
 }
 // The tent, with a lantern you can switch on.
 function drawTent() {
