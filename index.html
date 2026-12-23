@@ -73,6 +73,7 @@
     background: #e8a03c; color: #3b2414; border: 3px solid #7a4a26; border-radius: 6px; box-shadow: 0 3px 0 #7a4a26;
   }
   .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #7a4a26; }
+  .btn:disabled { opacity: .35; }
   #photo-box { width: min(440px, 100%); padding: 18px; text-align: center; }
   #photo-frame {
     background: #7a4a26; padding: 12px; border-radius: 4px; box-shadow: inset 0 0 0 3px #5a3418;
@@ -83,6 +84,9 @@
     display: flex; align-items: center; justify-content: center; font-size: 20px; color: #3b2414;
   }
   #photo-cap { margin-top: 12px; font-size: 20px; }
+  #photo-title { font-size: 24px; margin-bottom: 10px; color: #8a3a3a; }
+  #photo-btns { display: flex; gap: 10px; justify-content: center; }
+  #photo-prev, #photo-next { min-width: 56px; }
   /* sky */
   #sky { background: #050816; padding: 0; display: block; }
   #skycanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -138,9 +142,10 @@
 
 <div id="photo" class="overlay hidden">
   <div class="panel" id="photo-box">
+    <div id="photo-title" class="hidden">Memories</div>
     <div id="photo-frame"><img id="photo-img" alt=""><div id="photo-empty">Photo coming soon</div></div>
     <div id="photo-cap"></div>
-    <button class="btn" id="photo-close">Close</button>
+    <div id="photo-btns"><button class="btn hidden" id="photo-prev">&lsaquo;</button><button class="btn" id="photo-close">Close</button><button class="btn hidden" id="photo-next">&rsaquo;</button></div>
   </div>
 </div>
 
@@ -779,6 +784,40 @@ function showPhoto(i) {
     ui.active = { advance: close, escape: close };
     setUiOpen();
   });
+}
+
+// The photo album by the campfire: flip through CONFIG.photos with the arrows.
+function showAlbum() {
+  const n = CONFIG.photos.length, prev = $('photo-prev'), next = $('photo-next');
+  let i = 0;
+  const show = () => {
+    const ph = CONFIG.photos[i], im = $('photo-img');
+    im.src = ph.src; im.classList.remove('hidden'); $('photo-empty').classList.add('hidden');
+    $('photo-cap').textContent = ph.caption || '';
+    prev.disabled = i === 0; next.disabled = i === n - 1;
+  };
+  $('photo-title').classList.remove('hidden');
+  if (n > 1) { prev.classList.remove('hidden'); next.classList.remove('hidden'); }
+  prev.onclick = () => { if (i > 0) { i--; show(); Sound.bell(noteFreq(6), 0.03, 0, true); } };
+  next.onclick = () => { if (i < n - 1) { i++; show(); Sound.bell(noteFreq(8), 0.03, 0, true); } };
+  show();
+  return showPhoto(CONFIG.photos[0]).then(() => {
+    $('photo-title').classList.add('hidden'); prev.classList.add('hidden'); next.classList.add('hidden');
+    prev.onclick = next.onclick = null;
+  });
+}
+// A little photo album lying by the fire.
+function drawAlbum() {
+  const a = game.map.album, x = a.x, y = a.y, w = a.w, h = a.h;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + 1, y + h, w, 1);
+  ctx.fillStyle = '#3a2216'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#8a4a3a'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#6e3a2c'; ctx.fillRect(x, y, 2, h);                       // spine
+  ctx.fillStyle = '#f4e4c4'; ctx.fillRect(x + w, y + 1, 1, h - 1);             // page edges
+  ctx.fillStyle = '#fff3e4'; ctx.fillRect(x + 6, y + 1, 7, 4);                // a little photo on the cover
+  ctx.fillStyle = '#7fb0d8'; ctx.fillRect(x + 7, y + 2, 5, 2); ctx.fillStyle = '#5a9a4a'; ctx.fillRect(x + 7, y + 3, 5, 1);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = "600 3.2px 'Pixelify Sans', monospace";
+  ctx.fillStyle = '#ffe9c8'; ctx.fillText('memories', x + 1 + (w - 1) / 2, y + h - 1.2);
 }
 
 const FONT5 = {
@@ -1928,6 +1967,9 @@ function buildCamp() {
   // the "nudes" envelope, lying in the grass in front of Abby's log
   m.envelope = { x: 66, y: 157, w: 11, h: 7 };
   O({ x: 66, y: 157, base: 164, draw: drawEnvelope });
+  // the "memories" photo album beside it
+  m.album = { x: 80, y: 156, w: 18, h: 10 };
+  O({ x: 80, y: 156, base: 166, draw: drawAlbum });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -2013,6 +2055,11 @@ function campTap(wx, wy) {
     return;
   }
   const P = game.player, cat = game.cat, env = m.envelope;
+  const alb = m.album;
+  if (alb && wx > alb.x - 2 && wx < alb.x + alb.w + 3 && wy > alb.y - 3 && wy < alb.y + alb.h + 3) {   // the photo album
+    if (!ui.active) { Sound.bell(noteFreq(9), 0.03, 0, true); showAlbum(); }
+    return;
+  }
   if (env && wx > env.x - 3 && wx < env.x + env.w + 3 && wy > env.y - 3 && wy < env.y + env.h + 3) {   // the envelope
     if (!ui.active) showLetter('nudes', 'busted! why did you click this?', SPR.cowboy);
     return;
