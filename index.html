@@ -105,7 +105,7 @@
   .album-page:last-child .album-snap { transform: rotate(2deg); }
   .album-page:active .album-snap { transform: scale(.96); }
   .album-snap canvas { display: block; width: 100%; image-rendering: pixelated; aspect-ratio: 3 / 4; background: #2b1d12; }
-  .album-cap { font-family: 'Patrick Hand', 'Comic Sans MS', cursive; font-size: 19px; color: #3b2414; text-align: center; line-height: 1.1; }
+  .album-cap { min-height: 22px; display: flex; justify-content: center; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; font-size: 19px; color: #3b2414; text-align: center; line-height: 1.1; }
   #album-hint { color: #f7e6bf; font-size: 16px; opacity: .85; }
   /* a photo zooming up out of the album */
   @keyframes zoomIn { from { transform: scale(.35); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -900,6 +900,25 @@ function drawTable() {
   ctx.fillStyle = '#946036'; for (const gy of [y + 4, y + 8]) ctx.fillRect(x + 1, gy, w - 2, 1);   // wood grain
   ctx.fillStyle = '#7a4b2a'; ctx.fillRect(x, y + 12, w, 2);                // front edge
 }
+// A pencil scribble roughly as long as the caption, standing in for handwriting.
+function drawScribble(box, text, seed) {
+  box.textContent = '';
+  if (!text) return;
+  const cv = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, w = Math.min(150, 18 + text.length * 8), h = 22;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const c = cv.getContext('2d'), R = mulberry32(99 + seed * 7);
+  c.scale(dpr, dpr); c.strokeStyle = '#3b2414'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  let x = 3; c.moveTo(x, 13);
+  while (x < w - 4) {   // loops and bumps, like quick cursive
+    const step = 3 + R() * 4, up = 4 + R() * 6;
+    c.quadraticCurveTo(x + step * 0.5, 13 - up, x + step, 13 + (R() - 0.5) * 3);
+    if (R() < 0.25 && x < w - 12) { c.moveTo(x + step + 3, 13); x += 3; }   // gaps between "words"
+    x += step;
+  }
+  c.stroke();
+  box.appendChild(cv);
+}
 // The album opened as a book: two pages, each with a small pixelated print.
 // Tapping a print zooms it up into the full photo; closing that goes back to the book.
 function showAlbum() {
@@ -908,7 +927,7 @@ function showAlbum() {
     pages.forEach((pg, k) => {
       const ph = CONFIG.photos[k];
       if (!ph) { pg.style.visibility = 'hidden'; return; }
-      pg.querySelector('.album-cap').textContent = ph.caption || '';
+      drawScribble(pg.querySelector('.album-cap'), ph.caption || '', k);   // unreadable until you zoom in
       const cv = pg.querySelector('canvas'), c = cv.getContext('2d'), im = new Image();
       im.onload = () => {   // crop to 3:4 and shrink, so it reads as a little pixel print
         const r = cv.width / cv.height, ir = im.width / im.height;
