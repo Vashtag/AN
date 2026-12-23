@@ -765,7 +765,8 @@ function showLetter(title, body, art) {
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(art, 0, 0, cv.width, cv.height);
     }
     el.classList.remove('hidden'); el.querySelector('.paper').scrollTop = 0;
-    const close = () => { el.classList.add('hidden'); $('letter-close').onclick = null; ui.active = null; setUiOpen(); res(); };
+    const t0 = performance.now();   // ignore the same tap that opened it landing on the button
+    const close = () => { if (performance.now() - t0 < 450) return; el.classList.add('hidden'); $('letter-close').onclick = null; ui.active = null; setUiOpen(); res(); };
     $('letter-close').onclick = close;
     ui.active = { advance: close, escape: close };
     setUiOpen();
@@ -779,7 +780,8 @@ function showPhoto(i) {
     else { im.classList.add('hidden'); $('photo-empty').classList.remove('hidden'); }
     $('photo-cap').textContent = ph.caption || '';
     el.classList.remove('hidden');
-    const close = () => { el.classList.add('hidden'); $('photo-close').onclick = null; ui.active = null; setUiOpen(); res(); };
+    const t0 = performance.now();   // ignore the same tap that opened it landing on a button
+    const close = () => { if (performance.now() - t0 < 450) return; el.classList.add('hidden'); $('photo-close').onclick = null; ui.active = null; setUiOpen(); res(); };
     $('photo-close').onclick = close;
     ui.active = { advance: close, escape: close };
     setUiOpen();
@@ -798,13 +800,70 @@ function showAlbum() {
   };
   $('photo-title').classList.remove('hidden');
   if (n > 1) { prev.classList.remove('hidden'); next.classList.remove('hidden'); }
-  prev.onclick = () => { if (i > 0) { i--; show(); Sound.bell(noteFreq(6), 0.03, 0, true); } };
-  next.onclick = () => { if (i < n - 1) { i++; show(); Sound.bell(noteFreq(8), 0.03, 0, true); } };
+  const t0 = performance.now();
+  prev.onclick = () => { if (performance.now() - t0 > 450 && i > 0) { i--; show(); Sound.bell(noteFreq(6), 0.03, 0, true); } };
+  next.onclick = () => { if (performance.now() - t0 > 450 && i < n - 1) { i++; show(); Sound.bell(noteFreq(8), 0.03, 0, true); } };
   show();
   return showPhoto(CONFIG.photos[0]).then(() => {
     $('photo-title').classList.add('hidden'); prev.classList.add('hidden'); next.classList.add('hidden');
     prev.onclick = next.onclick = null;
   });
+}
+// The Christmas tree: three tiers of pine, a star, and presents underneath.
+const XMAS_LIGHTS = [[0, -27, 0], [-3, -22, 1], [3, -20, 2], [-5, -15, 3], [1, -16, 0], [5, -13, 4], [-7, -9, 2], [-2, -10, 1], [4, -8, 3], [8, -6, 0], [-9, -3, 4], [-4, -4, 0], [1, -3, 2], [6, -2, 1], [-1, -21, 4], [-6, -6, 1]];
+const XMAS_COLS = ['255,70,90', '255,214,90', '110,170,255', '255,150,220', '170,255,150'];
+function drawXmasTree() {
+  const t = game.map.xmas, cx = t.x, b = t.y - 6;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(cx - 11, t.y - 1, 22, 2);
+  ctx.fillStyle = '#5a3820'; ctx.fillRect(cx - 2, b, 4, 5);
+  for (const [top, h, w0, w1] of [[b - 12, 13, 4, 11], [b - 21, 12, 3, 9], [b - 29, 10, 1, 6]]) {
+    for (let r = 0; r < h; r++) {
+      const w = Math.round(lerp(w0, w1, r / (h - 1)));
+      ctx.fillStyle = '#123d24'; ctx.fillRect(cx - w - 1, top + r, w * 2 + 3, 1);
+      ctx.fillStyle = '#1f6b3a'; ctx.fillRect(cx - w, top + r, w * 2 + 1, 1);
+      ctx.fillStyle = '#2e8a4a'; ctx.fillRect(cx - w, top + r, Math.max(1, Math.round(w * 0.6)), 1);
+    }
+  }
+  // gold garland swoops
+  ctx.fillStyle = '#d9b040';
+  for (const [y0, a, len] of [[b - 23, -4, 8], [b - 15, -6, 12], [b - 7, -8, 16]]) for (let i = 0; i < len; i++) ctx.fillRect(cx + a + i, y0 + Math.round(Math.sin(i / (len - 1) * Math.PI) * 2), 1, 1);
+  // star
+  ctx.fillStyle = '#ffd84a'; ctx.fillRect(cx - 1, b - 32, 3, 3); ctx.fillRect(cx, b - 33, 1, 5); ctx.fillRect(cx - 2, b - 31, 5, 1);
+  // presents
+  for (const [dx, dy, w, h, col, rib] of [[-12, -4, 7, 5, '#d8434e', '#ffd84a'], [5, -3, 8, 4, '#4a7ad8', '#f4f0e8'], [-5, -2, 6, 4, '#3f9a5a', '#e0445e']]) {
+    const x = cx + dx, y = t.y + dy;
+    ctx.fillStyle = '#2a1a14'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = col; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = rib; ctx.fillRect(x + Math.floor(w / 2), y, 1, h); ctx.fillRect(x, y + 1, w, 1); ctx.fillRect(x + Math.floor(w / 2) - 1, y - 1, 1, 1); ctx.fillRect(x + Math.floor(w / 2) + 1, y - 1, 1, 1);
+  }
+}
+// The tree's lights, drawn after the night shading so they glow.
+function drawXmasLights(m) {
+  const t = m.xmas, b = t.y - 6, T = game.time, burst = game.xmasBurst || 0;
+  for (let i = 0; i < XMAS_LIGHTS.length; i++) {
+    const [dx, dy, c] = XMAS_LIGHTS[i], x = t.x + dx, y = b + dy;
+    const chase = burst > 0 ? (Math.floor(T * 10) % 4 === i % 4 ? 1 : 0.35) : 0.55 + 0.45 * Math.sin(T * 2.4 + i * 1.7);
+    const gr = ctx.createRadialGradient(x + 0.5, y + 0.5, 0, x + 0.5, y + 0.5, 3.5);
+    gr.addColorStop(0, `rgba(${XMAS_COLS[c]},${0.5 * chase})`); gr.addColorStop(1, `rgba(${XMAS_COLS[c]},0)`);
+    ctx.fillStyle = gr; ctx.fillRect(x - 3, y - 3, 7, 7);
+    ctx.fillStyle = `rgba(${XMAS_COLS[c]},${0.5 + 0.5 * chase})`; ctx.fillRect(x, y, 1, 1);
+  }
+  const sa = 0.6 + 0.4 * Math.sin(T * 1.5) + burst * 0.4, gr = ctx.createRadialGradient(t.x + 0.5, b - 31, 0, t.x + 0.5, b - 31, 7);
+  gr.addColorStop(0, `rgba(255,230,120,${0.45 * sa})`); gr.addColorStop(1, 'rgba(255,230,120,0)');
+  ctx.fillStyle = gr; ctx.fillRect(t.x - 7, b - 38, 15, 15);
+}
+// A small wooden table.
+function drawTable() {
+  const tb = game.map.table, x = tb.x, y = tb.y, w = tb.w;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 1, y + 21, w - 2, 2);
+  ctx.fillStyle = '#3a2216';
+  for (const lx of [x + 2, x + w - 5]) ctx.fillRect(lx - 1, y + 13, 5, 9);
+  ctx.fillStyle = '#6b4426'; for (const lx of [x + 2, x + w - 5]) ctx.fillRect(lx, y + 14, 3, 7);
+  ctx.fillStyle = '#3a2216'; ctx.fillRect(x - 1, y - 1, w + 2, 16);
+  ctx.fillStyle = '#a8703e'; ctx.fillRect(x, y, w, 12);                     // table top
+  ctx.fillStyle = '#bf8550'; ctx.fillRect(x, y, w, 1);
+  ctx.fillStyle = '#946036'; for (const gy of [y + 4, y + 8]) ctx.fillRect(x + 1, gy, w - 2, 1);   // wood grain
+  ctx.fillStyle = '#7a4b2a'; ctx.fillRect(x, y + 12, w, 2);                // front edge
 }
 // A little photo album lying by the fire.
 function drawAlbum() {
@@ -1804,6 +1863,7 @@ function render() {
     if (m.campfire) lights.push([m.campfire.x, m.campfire.y - 4, (m.outdoor ? 78 : 88) + Math.sin(T * 7) * 3 + Math.sin(T * 13) * 2, 0.95]);
     if (m.fairy) lights.push([88, m.fairy.y + 4, 70, 0.75]);
     for (const w of m.windows || []) lights.push([w.x + 8, w.y + 12, 26, 0.55]);
+    if (m.xmas) lights.push([m.xmas.x, m.xmas.y - 18, 34 + Math.sin(T * 2) * 1.5, 0.8]);
     if (m.farmhouse && game.houseLights !== false) for (const wx of [8, 23]) lights.push([m.farmhouse.x + wx, m.farmhouse.y + 21, 20 + Math.sin(T * 3 + wx) * 1, 0.8]);
     if (m.tent && game.lantern) lights.push([m.tent.x + 15, m.tent.y + 16, 30 + Math.sin(T * 3) * 1.5, 0.85]);
     for (const [x, y, r, a] of lights) {
@@ -1825,6 +1885,7 @@ function render() {
     if (m.deskLamp) warm.push([m.deskLamp[0], m.deskLamp[1], 30, '255,190,90']);
     if (m.monitor) warm.push([m.monitor[0], m.monitor[1], 26, '110,160,255']);
     if (m.fairy) warm.push([88, m.fairy.y + 4, 60, '255,170,200']);
+    if (m.xmas) { warm.push([m.xmas.x - 4, m.xmas.y - 18, 22, '255,90,110']); warm.push([m.xmas.x + 4, m.xmas.y - 14, 22, '110,170,255']); warm.push([m.xmas.x, m.xmas.y - 24, 20, '255,214,90']); }
     if (m.farmhouse && game.houseLights !== false) warm.push([m.farmhouse.x + 15, m.farmhouse.y + 22, 24, '255,180,80']);
     if (m.tent && game.lantern) warm.push([m.tent.x + 15, m.tent.y + 14, 26, '255,180,80']);
     for (const [x, y, r, col] of warm) {
@@ -1944,7 +2005,7 @@ function buildCamp() {
   m.campfire = { x: fx, y: fy };
   O({ x: fx - 10, y: fy - 9, base: fy, draw: drawCampFire });
   // trees around the clearing
-  for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [10, 190, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
+  for (const [x, y, k] of [[-4, 58, 0], [150, 62, 1], [4, 96, 1], [152, 104, 0], [-6, 150, 0], [156, 162, 1], [-14, 192, 1], [140, 196, 0], [70, 200, 0], [100, 206, 1]])
     { const tr = O({ spr: k ? SPR.treeRound : SPR.pine, x, y, base: y + 38, shake: 0, draw: () => blit(tr.spr, tr.x + (tr.shake > 0 ? Math.round(Math.sin(game.time * 40) * tr.shake * 1.6) : 0), tr.y) }); (m.trees = m.trees || []).push(tr); }
   // (the tent was here: m.tent = { x: 108, y: 82 }; O({ x: 108, y: 82, base: 104, draw: drawTent });)
   m.farmhouse = { x: 106, y: 76 };
@@ -1965,11 +2026,16 @@ function buildCamp() {
   m.clouds = [{ x: 10, y: 12, s: 1.1, k: 0 }, { x: 70, y: 27, s: 1.8, k: 1 }, { x: -60, y: 41, s: 1.4, k: 2 }];
   O({ x: m.pond.x - 12, y: m.pond.y - 10, base: m.pond.y + m.pond.ry, draw: drawFrog });
   // the "nudes" envelope, lying in the grass in front of Abby's log
-  m.envelope = { x: 66, y: 157, w: 11, h: 7 };
-  O({ x: 66, y: 157, base: 164, draw: drawEnvelope });
-  // the "memories" photo album beside it
-  m.album = { x: 80, y: 156, w: 18, h: 10 };
-  O({ x: 80, y: 156, base: 166, draw: drawAlbum });
+  // a lit-up Christmas tree in the bottom left, presents under it, and a little table beside it
+  m.xmas = { x: 46, y: 198 };
+  O({ x: 30, y: 160, base: 198, draw: drawXmasTree });
+  m.table = { x: 60, y: 170, w: 39 };
+  O({ x: 60, y: 170, base: 189, draw: drawTable });
+  // on the table: the envelope and the "memories" photo album
+  m.envelope = { x: 64, y: 173, w: 11, h: 7 };
+  O({ x: 64, y: 173, base: 190, draw: drawEnvelope });
+  m.album = { x: 78, y: 171, w: 18, h: 10 };
+  O({ x: 78, y: 171, base: 191, draw: drawAlbum });
   // logs to sit on, one each side of the fire
   m.seats = [[fx - 22, fy + 3], [fx + 22, fy + 3]];
   for (const [x, y] of m.seats) O({ spr: SPR.logSeat, x: x - 8, y: y - 2, base: y + 6 });
@@ -2032,6 +2098,7 @@ function updateCamp(dt, m) {
   const hs = m.farmhouse;
   if (hs && (game.chimT = (game.chimT || 0) - dt) <= 0) { game.chimT = 0.9 + Math.random() * 0.5; game.particles.push({ type: 'csmoke', x: hs.x + 22, y: hs.y - 1, vx: 1.6 + Math.random(), vy: -4 - Math.random() * 1.5, life: 5, max: 5, w: Math.random() * 6 }); }
   if (m.pond) updateFrog(dt);
+  if (game.xmasBurst > 0) game.xmasBurst = Math.max(0, game.xmasBurst - dt * 0.4);
   for (const c of m.clouds || []) { c.x += c.s * dt; if (c.x > m.w * TS + 10) c.x = -40; }
   for (const tr of m.trees || []) if (tr.shake > 0) tr.shake = Math.max(0, tr.shake - dt * 1.6);
   for (const f of m.fireflies) if (f.land && (f.land.t += dt) > 7.2) f.land = null;
@@ -2055,6 +2122,13 @@ function campTap(wx, wy) {
     return;
   }
   const P = game.player, cat = game.cat, env = m.envelope;
+  const xm = m.xmas;
+  if (xm && wx > xm.x - 13 && wx < xm.x + 14 && wy > xm.y - 41 && wy < xm.y + 2 && !(wx > m.table.x - 2 && wy > m.table.y - 8)) {   // the Christmas tree
+    game.xmasBurst = 1;
+    [12, 11, 9, 11, 12, 14].forEach((n, k) => Sound.bell(noteFreq(n), 0.025, k * 0.11, true));
+    for (let i = 0; i < 6; i++) game.particles.push({ type: 'spark', x: xm.x + (Math.random() - 0.5) * 16, y: xm.y - 10 - Math.random() * 26, vx: (Math.random() - 0.5) * 6, vy: -6 - Math.random() * 6, life: 0.8 + Math.random() * 0.5, max: 1.3 });
+    return;
+  }
   const alb = m.album;
   if (alb && wx > alb.x - 2 && wx < alb.x + alb.w + 3 && wy > alb.y - 3 && wy < alb.y + alb.h + 3) {   // the photo album
     if (!ui.active) { Sound.bell(noteFreq(9), 0.03, 0, true); showAlbum(); }
@@ -2300,6 +2374,7 @@ function drawCampSky(m) {
   for (const s of m.stars) { const a = Math.min(1, 0.45 + 0.55 * Math.abs(Math.sin(T * 0.8 + s.p * 3)) + tw * 0.5); ctx.fillStyle = `rgba(255,252,235,${a})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); if (s.b) { ctx.fillStyle = `rgba(255,252,235,${a * 0.35})`; ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1); ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3); } }
   drawMoon(ctx, 118, 32, 6, 1, moonPhase());
   if (m.clouds) drawClouds(m);
+  if (m.xmas) drawXmasLights(m);
   for (const p of game.particles) if (p.type === 'csmoke') {
     const k = 1 - p.life / p.max, r = 2 + k * 5, x = p.x + Math.sin(p.life * 1.8 + p.w) * (1 + k * 2);
     ctx.fillStyle = `rgba(150,156,190,${0.4 * Math.sin(Math.min(1, k * 4) * Math.PI / 2) * (1 - k)})`;
