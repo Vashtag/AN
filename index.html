@@ -367,6 +367,7 @@ function buildSprites() {
     const row = r => [0, 1, 2, 3].map(c => cut(r, c));
     SPR.him = { down: row(0), left: row(1), right: row(2), up: row(3) };
     SPR.himAnchor = [fw / 2, fh];
+    SPR.himNude = makeHimNude(SPR.him.down[0]);
   };
   himSheet.src = HIM_SHEET;
 
@@ -688,7 +689,7 @@ function buildHouse() {
   O({ spr: SPR.desk, x: dx, y: dy, base: dy + 20, solid: { x: dx, y: dy + 6, w: 30, h: 14 }, ix: dx + 8, iy: dy + 19, ir: 12, mx: dx + 8, my: dy - 6,
       label: 'Look', onInteract: () => say('Your desk.') });
   O({ spr: SPR.nudesNote, x: dx + 13, y: dy + 2, base: dy + 21, ix: dx + 18, iy: dy + 7, ir: 9, mx: dx + 18, my: dy - 17, label: 'Read', tag: 'nudes', priority: true,
-      onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.cowboy) });
+      onInteract: () => showLetter('nudes', 'busted! why did you click this?', SPR.himNude || SPR.cowboy) });
   O({ spr: SPR.plant, x: 145, y: 186, base: 204, solid: { x: 146, y: 196, w: 10, h: 8 } });
   // side table with a vase (the bouquet appears after your talks)
   O({ getSpr: () => bouquetReady() && !save.hasBouquet && !save.romanced ? SPR.vaseFull : SPR.vaseEmpty, x: 146, y: 84, base: 104, solid: { x: 147, y: 96, w: 12, h: 8 },
@@ -886,6 +887,32 @@ function drawXmasLights(m) {
   const sa = 0.6 + 0.4 * Math.sin(T * 1.5) + burst * 0.4, gr = ctx.createRadialGradient(t.x + 0.5, b - 31, 0, t.x + 0.5, b - 31, 7);
   gr.addColorStop(0, `rgba(255,230,120,${0.45 * sa})`); gr.addColorStop(1, 'rgba(255,230,120,0)');
   ctx.fillStyle = gr; ctx.fillRect(t.x - 7, b - 38, 15, 15);
+}
+// The "nudes" picture: his real head and hair from the sprite sheet, a cowboy hat,
+// and a bare, censored body (same joke as the old cowboy art).
+function makeHimNude(front) {
+  const W = front.width, c = makeCanvas(W, 39), x = c.getContext('2d'), Y = 4;
+  const r = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py + Y, w, h); };
+  const out = '#1f1915', skin = '#edae8c', shade = '#c08367', dark = '#a76b54';
+  // body silhouette (outline), then skin
+  const parts = [[6, 18, 10, 10], [4, 18, 2, 2], [16, 18, 2, 2], [3, 19, 2, 7], [17, 19, 2, 7], [7, 28, 3, 4], [12, 28, 3, 4]];
+  for (const [px, py, w, h] of parts) r(px - 1, py - 1, w + 2, h + 2, out);
+  for (const [px, py, w, h] of parts) r(px, py, w, h, skin);
+  r(15, 19, 1, 9, shade); r(4, 19, 1, 7, shade); r(18, 19, 1, 7, shade); r(9, 28, 1, 4, shade); r(14, 28, 1, 4, shade);
+  r(3, 25, 2, 1, shade); r(17, 25, 2, 1, shade);                                     // hands
+  r(9, 19, 1, 1, '#2e2620'); r(11, 20, 1, 1, '#2e2620'); r(12, 19, 1, 1, '#2e2620'); r(10, 21, 1, 1, '#2e2620');   // chest hair
+  r(8, 20, 1, 1, dark); r(13, 20, 1, 1, dark);                                          // nipples
+  r(10, 23, 1, 1, dark);                                                                // belly button
+  for (let yy = 25; yy < 29; yy++) for (let xx = 7; xx < 15; xx++) r(xx, yy, 1, 1, (xx + yy) % 2 ? '#a8704a' : '#dcaa82');   // censored
+  r(6, 32, 4, 3, out); r(11, 32, 5, 3, out); r(7, 32, 3, 2, '#6b4426'); r(12, 32, 3, 2, '#6b4426');   // boots
+  // his head and hair, straight from the sprite
+  x.drawImage(front, 0, 0, W, 18, 0, Y, W, 18);
+  // cowboy hat perched on top of his hair
+  x.fillStyle = out; x.fillRect(6, 1, 10, 6); x.fillRect(2, 5, 18, 3);
+  x.fillStyle = '#9a6a34'; x.fillRect(7, 2, 8, 4); x.fillRect(3, 6, 16, 1);
+  x.fillStyle = '#b8844a'; x.fillRect(8, 2, 2, 1);
+  x.fillStyle = '#3b2414'; x.fillRect(7, 5, 8, 1);
+  return c;
 }
 // A small wooden table.
 function drawTable() {
@@ -2226,7 +2253,7 @@ function campTap(wx, wy) {
     return;
   }
   if (env && wx > env.x - 3 && wx < env.x + env.w + 3 && wy > env.y - 3 && wy < env.y + env.h + 3) {   // the envelope
-    if (!ui.active) showLetter('nudes', 'busted! why did you click this?', SPR.cowboy);
+    if (!ui.active) showLetter('nudes', 'busted! why did you click this?', SPR.himNude || SPR.cowboy);
     return;
   }
   if (Math.abs(wx - cat.x) < 8 && wy > cat.y - 11 && wy < cat.y + 3) {                          // Betty naps (or wakes)
