@@ -87,6 +87,29 @@
   #photo-title { font-size: 24px; margin-bottom: 10px; color: #8a3a3a; }
   #photo-btns { display: flex; gap: 10px; justify-content: center; }
   #photo-prev, #photo-next { min-width: 56px; }
+  /* the memories album: an open book with two pages */
+  #album-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(460px, 100%); }
+  #album-title { font-family: 'Pixelify Sans', monospace; font-size: 26px; color: #f7e6bf; text-shadow: 0 2px 0 #3b2414; }
+  #album-book {
+    display: flex; width: 100%; padding: 10px; background: #8a4a3a; border-radius: 8px;
+    box-shadow: 0 0 0 3px #3a2216, inset 0 0 0 2px #a65c48, 0 8px 0 3px rgba(0,0,0,.3);
+  }
+  .album-page {
+    flex: 1; background: #fbf0d8; padding: 14px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer;
+    box-shadow: inset 0 0 0 2px #ecd8b4;
+  }
+  .album-page:first-child { border-radius: 4px 0 0 4px; background: linear-gradient(90deg, #fbf0d8 82%, #e8d4b0); }
+  .album-page:last-child { border-radius: 0 4px 4px 0; background: linear-gradient(270deg, #fbf0d8 82%, #e8d4b0); }
+  .album-snap { width: 86%; box-sizing: border-box; background: #fff; padding: 6px 6px 7px; box-shadow: 0 2px 0 rgba(0,0,0,.18); transition: transform .15s; }
+  .album-page:first-child .album-snap { transform: rotate(-2.5deg); }
+  .album-page:last-child .album-snap { transform: rotate(2deg); }
+  .album-page:active .album-snap { transform: scale(.96); }
+  .album-snap canvas { display: block; width: 100%; image-rendering: pixelated; aspect-ratio: 3 / 4; background: #2b1d12; }
+  .album-cap { min-height: 22px; display: flex; justify-content: center; font-family: 'Patrick Hand', 'Comic Sans MS', cursive; font-size: 19px; color: #3b2414; text-align: center; line-height: 1.1; }
+  #album-hint { color: #f7e6bf; font-size: 16px; opacity: .85; }
+  /* a photo zooming up out of the album */
+  @keyframes zoomIn { from { transform: scale(.35); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #photo.zoom #photo-box { animation: zoomIn .35s cubic-bezier(.2, .9, .3, 1.15); }
   /* sky */
   #sky { background: #050816; padding: 0; display: block; }
   #skycanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -137,6 +160,18 @@
     <div class="body" id="letter-body"></div>
     <canvas id="letter-art" class="hidden"></canvas>
     <div style="text-align:center"><button class="btn" id="letter-close">Close</button></div>
+  </div>
+</div>
+
+<div id="album" class="overlay hidden">
+  <div id="album-wrap">
+    <div id="album-title">Memories</div>
+    <div id="album-book">
+      <div class="album-page" data-i="0"><div class="album-snap"><canvas width="30" height="40"></canvas></div><div class="album-cap"></div></div>
+      <div class="album-page" data-i="1"><div class="album-snap"><canvas width="30" height="40"></canvas></div><div class="album-cap"></div></div>
+    </div>
+    <div id="album-hint">Tap a photo to look closer</div>
+    <button class="btn" id="album-close">Close</button>
   </div>
 </div>
 
@@ -789,7 +824,7 @@ function showPhoto(i) {
 }
 
 // The photo album by the campfire: flip through CONFIG.photos with the arrows.
-function showAlbum() {
+function showAlbumFlip() {
   const n = CONFIG.photos.length, prev = $('photo-prev'), next = $('photo-next');
   let i = 0;
   const show = () => {
@@ -864,6 +899,62 @@ function drawTable() {
   ctx.fillStyle = '#bf8550'; ctx.fillRect(x, y, w, 1);
   ctx.fillStyle = '#946036'; for (const gy of [y + 4, y + 8]) ctx.fillRect(x + 1, gy, w - 2, 1);   // wood grain
   ctx.fillStyle = '#7a4b2a'; ctx.fillRect(x, y + 12, w, 2);                // front edge
+}
+// A pencil scribble roughly as long as the caption, standing in for handwriting.
+function drawScribble(box, text, seed) {
+  box.textContent = '';
+  if (!text) return;
+  const cv = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, w = Math.min(150, 18 + text.length * 8), h = 22;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const c = cv.getContext('2d'), R = mulberry32(99 + seed * 7);
+  c.scale(dpr, dpr); c.strokeStyle = '#3b2414'; c.lineWidth = 1.6; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  let x = 3; c.moveTo(x, 13);
+  while (x < w - 4) {   // loops and bumps, like quick cursive
+    const step = 3 + R() * 4, up = 4 + R() * 6;
+    c.quadraticCurveTo(x + step * 0.5, 13 - up, x + step, 13 + (R() - 0.5) * 3);
+    if (R() < 0.25 && x < w - 12) { c.moveTo(x + step + 3, 13); x += 3; }   // gaps between "words"
+    x += step;
+  }
+  c.stroke();
+  box.appendChild(cv);
+}
+// The album opened as a book: two pages, each with a small pixelated print.
+// Tapping a print zooms it up into the full photo; closing that goes back to the book.
+function showAlbum() {
+  return new Promise(res => {
+    const el = $('album'), pages = [...el.querySelectorAll('.album-page')], t0 = performance.now();
+    pages.forEach((pg, k) => {
+      const ph = CONFIG.photos[k];
+      if (!ph) { pg.style.visibility = 'hidden'; return; }
+      drawScribble(pg.querySelector('.album-cap'), ph.caption || '', k);   // unreadable until you zoom in
+      const cv = pg.querySelector('canvas'), c = cv.getContext('2d'), im = new Image();
+      im.onload = () => {   // crop to 3:4 and shrink, so it reads as a little pixel print
+        const r = cv.width / cv.height, ir = im.width / im.height;
+        let sw = im.width, sh = im.height, sx = 0, sy = 0;
+        if (ir > r) { sw = im.height * r; sx = (im.width - sw) / 2; } else { sh = im.width / r; sy = (im.height - sh) / 2; }
+        c.imageSmoothingEnabled = true; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      };
+      im.src = ph.src;
+      pg.onclick = async () => {
+        if (performance.now() - t0 < 450 || ui.active !== albumUi) return;
+        Sound.bell(noteFreq(10), 0.03, 0, true);
+        $('photo').classList.add('zoom');
+        await showPhoto(k);
+        $('photo').classList.remove('zoom');
+        ui.active = albumUi; setUiOpen();
+      };
+    });
+    const close = () => {
+      if (performance.now() - t0 < 450) return;
+      el.classList.add('hidden'); $('album-close').onclick = null; pages.forEach(pg => pg.onclick = null);
+      ui.active = null; setUiOpen(); res();
+    };
+    const albumUi = { advance: () => {}, escape: close };
+    $('album-close').onclick = close;
+    el.classList.remove('hidden');
+    ui.active = albumUi; setUiOpen();
+  });
 }
 // A little photo album lying by the fire.
 function drawAlbum() {
